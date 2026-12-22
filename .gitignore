@@ -2,3 +2,24 @@
 node_modules/
 dist/
 .env
+
+# AI assistant files (commit only on purpose: git add -f <file>)
+CLAUDE.md
+CLAUDE.local.md
+.claude/
+AGENTS.md
+GEMINI.md
+.gemini/
+.codex/
+.cursor/
+.cursorrules
+.cursorignore
+.windsurfrules
+.windsurf/
+.aider*
+.continue/
+.github/copilot-instructions.md
+.21st/
+.impeccable/
+DESIGN.md
+*.ai.md
