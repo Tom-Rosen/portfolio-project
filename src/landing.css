@@ -68,9 +68,9 @@ a:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
 }
 
 .intro {
-  position: absolute; left: var(--pad); right: var(--pad); top: 34vh;
-  max-width: 21ch;
-  font-size: clamp(30px, 5.2vw, 84px);
+  position: absolute; left: var(--pad); right: var(--pad); top: 30vh;
+  max-width: 24ch;
+  font-size: clamp(26px, min(4.8vw, 6.4svh), 84px); /* sized by height too, so it always fits */
   line-height: 1.02;
   font-weight: 750;
   font-stretch: 90%;
@@ -136,7 +136,8 @@ a:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
   font-weight: 850;
   font-stretch: 100%;
   letter-spacing: -0.045em;
-  transition: font-stretch 0.6s var(--ease-out);
+  transition: font-stretch 0.6s var(--ease-out), font-weight 0.7s var(--ease-out),
+              text-shadow 0.5s var(--ease-out), transform 0.5s var(--ease-out);
 }
 .world-note {
   grid-column: 1; font-size: clamp(16px, 1.4vw, 20px); font-weight: 500; color: var(--ink-2);
@@ -155,6 +156,17 @@ a:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
 .world:is(:hover, :focus-visible, .is-active) .world-name { font-stretch: 135%; }
 .world:is(:hover, :focus-visible, .is-active) .world-note { color: rgba(255, 255, 255, 0.85); }
 .world:is(:hover, :focus-visible, .is-active) .world-preview { opacity: 1; transform: none; }
+
+/* Per-word text effects */
+/* Plain, strip down: the heavy letters drain to a thin, narrow weight */
+.world--plain:is(:hover, :focus-visible, .is-active) .world-name { font-weight: 250; font-stretch: 85%; }
+/* Tranquil, under water: the filter strength is eased in and out by landing.js */
+.world-name.is-wet { filter: url(#water); }
+/* Groovy, seventies shadow: stacked retro shadows slide out */
+.world--groovy:is(:hover, :focus-visible, .is-active) .world-name {
+  transform: translate(-0.06em, -0.06em);
+  text-shadow: 0.03em 0.03em 0 #ffd23f, 0.06em 0.06em 0 #ff8a1f, 0.09em 0.09em 0 #2a1a5e;
+}
 .world:focus-visible { outline: 3px solid var(--c); outline-offset: -8px; }
 
 /* Plain preview: three lines that slide in */
@@ -226,7 +238,18 @@ a:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
 .cursor[data-world="groovy"] { --bg: var(--groovy); }
 
 .cursor[data-world="plain"] .cursor-shape { --s: 18px; rotate: 0deg; border-radius: 0; }
-.cursor[data-world="tranquil"] .cursor-shape { --s: 16px; rotate: 0deg; border-radius: 50%; }
+/* Tranquil: a lily pad with its notch, drifting gently */
+.cursor[data-world="tranquil"] .cursor-shape {
+  --s: 28px; border-radius: 50%; rotate: 0deg; box-shadow: none;
+  background:
+    radial-gradient(circle, #5ea446 0 1.5px, transparent 2px), /* center point */
+    /* thin veins radiating from the center */
+    conic-gradient(transparent 0deg 80deg, #b4e597 80deg 82deg, transparent 82deg 130deg, #b4e597 130deg 132deg, transparent 132deg 180deg, #b4e597 180deg 182deg, transparent 182deg 230deg, #b4e597 230deg 232deg, transparent 232deg 280deg, #b4e597 280deg 282deg, transparent 282deg 330deg, #b4e597 330deg 332deg, transparent 332deg),
+    /* pad with a notch */
+    conic-gradient(from 8deg, transparent 0 46deg, #7cc35f 46deg);
+  animation: drift 3s ease-in-out infinite alternate;
+}
+@keyframes drift { from { rotate: -14deg; } to { rotate: 14deg; } }
 .cursor[data-world="tranquil"] .cursor-shape i { animation: ripple 1.8s var(--ease-out) infinite; }
 .cursor[data-world="groovy"] .cursor-shape {
   --s: 26px; border-radius: 50%;
@@ -284,5 +307,5 @@ a:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
   .intro { margin-top: 32px; }
   .world, .world-preview, .world::before, .world-name { transition: none; }
   .world { opacity: 1; transform: none; }
-  .world-preview i, .world-preview svg { animation: none !important; }
+  .world-preview i, .world-preview svg, .cursor-shape, .cursor-shape i { animation: none !important; }
 }

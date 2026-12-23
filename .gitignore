@@ -27,3 +27,6 @@ PRODUCT.md
 
 # Browser test tool output
 .playwright-mcp/
+
+# Local-only design previews
+lab/

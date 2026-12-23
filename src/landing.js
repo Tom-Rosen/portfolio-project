@@ -181,3 +181,32 @@ if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
     });
   }
 }
+
+// Tranquil "under water": ease the ripple strength in on hover and back out on leave,
+// then drop the filter entirely so the text is crisp at rest.
+const tranquilRow = document.querySelector('.world--tranquil');
+const tranquilName = tranquilRow.querySelector('.world-name');
+const ripple = document.querySelector('#water feDisplacementMap');
+const RIPPLE_MAX = 12;
+let rippleNow = 0, rippleTarget = 0, rippleFrame = 0;
+
+function stepRipple() {
+  rippleNow += (rippleTarget - rippleNow) * 0.08;
+  if (Math.abs(rippleTarget - rippleNow) < 0.05) rippleNow = rippleTarget;
+  ripple.setAttribute('scale', rippleNow.toFixed(2));
+  tranquilName.classList.toggle('is-wet', rippleNow > 0);
+  rippleFrame = rippleNow === rippleTarget ? 0 : requestAnimationFrame(stepRipple);
+}
+function setWater(on) {
+  if (reduceMotion.matches) return;
+  rippleTarget = on ? RIPPLE_MAX : 0;
+  if (!rippleFrame) rippleFrame = requestAnimationFrame(stepRipple);
+}
+// Follow the row's active state however it's triggered (mouse, keyboard focus, or the phone scroll highlight).
+const wet = { hover: false, focus: false };
+const syncWater = () => setWater(wet.hover || wet.focus || tranquilRow.classList.contains('is-active'));
+tranquilRow.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') { wet.hover = true; syncWater(); } });
+tranquilRow.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') { wet.hover = false; syncWater(); } });
+tranquilRow.addEventListener('focus', () => { wet.focus = tranquilRow.matches(':focus-visible'); syncWater(); });
+tranquilRow.addEventListener('blur', () => { wet.focus = false; syncWater(); });
+new MutationObserver(syncWater).observe(tranquilRow, { attributes: true, attributeFilter: ['class'] });
