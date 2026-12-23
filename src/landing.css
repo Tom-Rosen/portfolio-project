@@ -38,13 +38,16 @@ a:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
 /* Top bar */
 .bar {
   position: fixed; inset: 0 0 auto; z-index: 10;
-  display: flex; justify-content: space-between; align-items: center;
+  display: flex; justify-content: space-between; align-items: center; gap: 16px;
   padding: 20px var(--pad);
   font-size: 15px; font-weight: 600;
   mix-blend-mode: difference; color: #fff;
 }
 .bar a { text-decoration: none; }
 .bar-skip { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1.5px; }
+.bar-contact { display: flex; gap: 20px; }
+.bar a { white-space: nowrap; }
+@media (max-width: 480px) { .skip-more { display: none; } } /* keeps the bar on one line on phones */
 
 /* Story: sticky stage scrubbed by scroll */
 .story { height: 300vh; position: relative; }
@@ -70,7 +73,7 @@ a:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
 .intro {
   position: absolute; left: var(--pad); right: var(--pad); top: 30vh;
   max-width: 24ch;
-  font-size: clamp(26px, min(4.8vw, 6.4svh), 84px); /* sized by height too, so it always fits */
+  font-size: clamp(26px, min(0.5rem + 4.2vw, 0.5rem + 5.6svh), 84px); /* sized by height too, so it always fits; the rem part grows with zoom */
   line-height: 1.02;
   font-weight: 750;
   font-stretch: 90%;
@@ -78,12 +81,12 @@ a:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
   text-wrap: balance;
 }
 
-.intro .w { display: inline-block; will-change: opacity, filter, transform; }
+.intro .w { display: inline-block; }
 
 .cue {
   position: absolute; left: var(--pad); bottom: 28px;
   font-size: 15px; font-weight: 600;
-  display: flex; align-items: center; gap: 10px;
+  display: flex; align-items: center; gap: 12px;
 }
 .cue::after { content: ""; width: 40px; height: 2px; background: currentColor; animation: cue 1.6s var(--ease-out) infinite; transform-origin: left; }
 @keyframes cue { 0% { transform: scaleX(0); } 70%, 100% { transform: scaleX(1); opacity: 0; } }
@@ -109,18 +112,18 @@ a:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
 .world {
   --c: var(--ink);
   position: relative; isolation: isolate;
-  display: grid; grid-template-columns: 1fr auto; align-items: center; align-content: center; gap: 8px 32px;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; align-content: center; gap: 8px 32px;
   padding: clamp(8px, 2svh, 32px) var(--pad);
   border-bottom: 2px solid var(--ink);
   text-decoration: none;
   overflow: hidden;
-  opacity: 0; transform: translateY(40px);
   transition: opacity 0.9s var(--ease-out), transform 0.9s var(--ease-out), color 0.45s var(--ease-out);
 }
-.world.is-in { opacity: 1; transform: none; }
+/* Rows start hidden only when the script is running, so a failed script never hides the choices */
+.js .world:not(.is-in) { opacity: 0; transform: translateY(40px); }
 .world--plain { --c: var(--plain); }
-.world--tranquil { --c: var(--tranquil); transition-delay: 0.08s; }
-.world--groovy { --c: var(--groovy); transition-delay: 0.16s; }
+.world--tranquil { --c: var(--tranquil); transition-delay: 0.08s, 0.08s, 0s; } /* stagger the fade-in only, not the hover color */
+.world--groovy { --c: var(--groovy); transition-delay: 0.16s, 0.16s, 0s; }
 
 /* Color flood wipes up from the bottom edge */
 .world::before {
@@ -145,7 +148,7 @@ a:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
 }
 .world-preview {
   grid-column: 2; grid-row: 1 / span 2;
-  width: min(11vw, 15svh); aspect-ratio: 1;
+  width: clamp(48px, 11vw, 15svh); aspect-ratio: 1;
   position: relative;
   opacity: 0; transform: scale(0.8);
   transition: opacity 0.4s var(--ease-out), transform 0.6s var(--ease-out);
@@ -154,7 +157,7 @@ a:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
 .world:is(:hover, :focus-visible, .is-active) { color: #fff; }
 .world:is(:hover, :focus-visible, .is-active)::before { clip-path: inset(0 0 0 0); }
 .world:is(:hover, :focus-visible, .is-active) .world-name { font-stretch: 135%; }
-.world:is(:hover, :focus-visible, .is-active) .world-note { color: rgba(255, 255, 255, 0.85); }
+.world:is(:hover, :focus-visible, .is-active) .world-note { color: #fff; }
 .world:is(:hover, :focus-visible, .is-active) .world-preview { opacity: 1; transform: none; }
 
 /* Per-word text effects */
@@ -167,7 +170,7 @@ a:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
   transform: translate(-0.06em, -0.06em);
   text-shadow: 0.03em 0.03em 0 #ffd23f, 0.06em 0.06em 0 #ff8a1f, 0.09em 0.09em 0 #2a1a5e;
 }
-.world:focus-visible { outline: 3px solid var(--c); outline-offset: -8px; }
+.world:focus-visible { outline: 3px solid #fff; outline-offset: -8px; }
 
 /* Plain preview: three lines that slide in */
 .world--plain .world-preview { display: grid; align-content: center; gap: 14%; }
@@ -219,7 +222,7 @@ a:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
 .cursor-shape i { position: absolute; inset: -8px; border-radius: 50%; border: 2px solid var(--fg); opacity: 0; }
 
 .cursor-label {
-  padding: 8px 14px; border-radius: 999px;
+  padding: 8px 12px; border-radius: 999px;
   background: var(--fg); color: var(--bg);
   font-size: 16px; font-weight: 650; white-space: nowrap;
   opacity: 0; transform: translateX(-8px) scale(0.9); transform-origin: left center;
@@ -265,14 +268,15 @@ a:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
 }
 .foot a { text-underline-offset: 4px; }
 .foot { flex-wrap: wrap; gap: 12px 24px; }
-.foot-links { display: flex; flex-wrap: wrap; gap: 8px 24px; }
+.foot-links { display: flex; flex-wrap: wrap; gap: 0 24px; margin-block: -12px; }
+.foot-links a { padding-block: 12px; } /* 40px tall tap area, same look */
 
 /* "Copied" bubble above the email link */
 .email { position: relative; }
 .email::after {
   content: "Copied" / ""; /* empty alt text: screen readers get the status message instead */
-  position: absolute; left: 50%; top: calc(100% + 8px);
-  padding: 4px 10px; border-radius: 6px;
+  position: absolute; left: 50%; top: calc(100% - 4px);
+  padding: 4px 8px; border-radius: 6px;
   background: var(--ink); color: var(--ground);
   font-size: 13px; white-space: nowrap;
   opacity: 0; transform: translate(-50%, -6px);
@@ -283,10 +287,11 @@ a:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
 
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-/* Phones: no hover, so the row nearest the middle of the screen lights up */
+/* Phones: a shorter story, and the intro sits lower so it fills the screen */
 @media (max-width: 640px) {
-  .world { grid-template-columns: 1fr auto; }
-  .intro { top: 30vh; }
+  .story { height: 240vh; }
+  .intro { top: 34svh; font-size: max(26px, min(8.4vw, 4.6svh)); }
+  .world { gap: 8px 16px; }
   .welcome { font-size: 15vw; font-stretch: 110%; }
 }
 
@@ -306,6 +311,6 @@ a:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
   .welcome { font-size: clamp(56px, 14vw, 220px); white-space: normal; }
   .intro { margin-top: 32px; }
   .world, .world-preview, .world::before, .world-name { transition: none; }
-  .world { opacity: 1; transform: none; }
+  .js .world:not(.is-in) { opacity: 1; transform: none; }
   .world-preview i, .world-preview svg, .cursor-shape, .cursor-shape i { animation: none !important; }
 }

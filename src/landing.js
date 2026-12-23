@@ -1,3 +1,4 @@
+document.documentElement.classList.add('js'); // lets CSS hide the rows until they animate in
 const story = document.querySelector('.story');
 const welcome = document.querySelector('.welcome');
 const intro = document.querySelector('[data-reveal]');
@@ -9,7 +10,7 @@ const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const ease = (t) => 1 - Math.pow(1 - t, 3);
 
-// Wrap each word in a span (keeping <em> and spaces intact) so words can light up one by one.
+// Wrap each word in a span (keeping spaces and line breaks intact) so words can light up one by one.
 function splitWords(el) {
   const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
   const nodes = [];
@@ -32,7 +33,9 @@ function splitWords(el) {
 const words = splitWords(intro);
 
 function render() {
+  // Measure everything before changing any styles, so the browser lays out the page once per frame.
   const rect = story.getBoundingClientRect();
+  const forteTop = forte.getBoundingClientRect().top;
   const p = clamp(-rect.top / (rect.height - innerHeight));
   const stageH = innerHeight;
 
@@ -59,7 +62,7 @@ function render() {
   });
 
   // "Choose your forte." stretches open as it rises into view.
-  const f = ease(clamp((innerHeight - forte.getBoundingClientRect().top) / (innerHeight * 0.75)));
+  const f = ease(clamp((innerHeight - forteTop) / (innerHeight * 0.75)));
   forte.style.fontStretch = `${60 + 70 * f}%`;
 }
 
@@ -91,20 +94,30 @@ if (matchMedia('(hover: none)').matches) {
   worlds.forEach((w) => middle.observe(w));
 }
 
-// Email: copy the address on click (the mailto link still opens a mail app if there is one).
-const email = document.querySelector('.email');
+// Email links: with a mouse, a click copies the address (and only that); on touch the mail app opens as usual.
 const status = document.querySelector('[role="status"]');
-email.addEventListener('click', async () => {
-  try {
-    await navigator.clipboard.writeText(email.textContent.trim());
-  } catch {
-    return; // clipboard blocked: the mailto link still works
-  }
-  email.classList.add('is-copied');
-  status.textContent = 'Email address copied';
-  clearTimeout(email._t);
-  email._t = setTimeout(() => { email.classList.remove('is-copied'); status.textContent = ''; }, 1800);
-});
+const finePointer = matchMedia('(pointer: fine)');
+for (const link of document.querySelectorAll('a[href^="mailto:"]')) {
+  link.addEventListener('click', async (e) => {
+    if (!finePointer.matches) return;
+    e.preventDefault();
+    try {
+      await navigator.clipboard.writeText(link.href.slice(7));
+    } catch {
+      location.href = link.href; // clipboard blocked: fall back to the mail app
+      return;
+    }
+    status.textContent = 'Email address copied';
+    if (link.classList.contains('email')) link.classList.add('is-copied');
+    else { link.dataset.label ??= link.textContent; link.textContent = 'Copied'; }
+    clearTimeout(link._t);
+    link._t = setTimeout(() => {
+      link.classList.remove('is-copied');
+      if (link.dataset.label) link.textContent = link.dataset.label;
+      status.textContent = '';
+    }, 1800);
+  });
+}
 
 // Custom cursor for the whole page. Edit these lines freely; one is picked at random on each hover.
 const quips = {
@@ -143,10 +156,13 @@ if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
     frame = Math.abs(target.x - pos.x) + Math.abs(target.y - pos.y) > 0.1 ? requestAnimationFrame(tick) : 0;
   };
 
+  let preview = null; // the hovered row's preview art, so the label can keep clear of it
   const move = (e) => {
     target.x = e.clientX; target.y = e.clientY;
-    // Flip the label to the left side near the right edge so it never runs off screen.
-    cursor.classList.toggle('flip', e.clientX > innerWidth - cursorLabel.offsetWidth - 60);
+    // Flip the label to the left near the right edge (so it stays on screen) or when it would cover the preview art.
+    const reach = e.clientX + cursorLabel.offsetWidth + 60;
+    const p = preview?.getBoundingClientRect();
+    cursor.classList.toggle('flip', reach > innerWidth || (p && reach > p.left && e.clientX < p.right));
     if (!frame) frame = requestAnimationFrame(tick);
   };
 
@@ -174,9 +190,11 @@ if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
       cursorLabel.textContent = lastQuip;
       cursor.dataset.world = world;
       cursor.classList.add('has-label');
+      preview = row.querySelector('.world-preview');
     });
     row.addEventListener('pointerleave', () => {
       delete cursor.dataset.world;
+      preview = null;
       cursor.classList.remove('has-label');
     });
   }

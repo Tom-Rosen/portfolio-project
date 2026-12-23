@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <title>Tom Rosen</title>
   <meta name="description" content="Tom Rosen makes games, software and interactive things for the web. Pick how you'd like to look around.">
   <link rel="preload" href="/fonts/anybody-var-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -12,20 +13,24 @@
 <body>
   <header class="bar">
     <a class="bar-name" href="/">Tom Rosen</a>
-    <a class="bar-skip" href="#worlds">Skip to the choice</a>
+    <nav class="bar-contact" aria-label="Quick links">
+      <a class="bar-skip" href="#worlds" aria-label="Skip to the choice">Skip<span class="skip-more"> to the choice</span></a>
+      <a href="https://github.com/Tom-Rosen">GitHub</a>
+      <a class="bar-email" href="mailto:tomrosen8@outlook.com">Email</a>
+    </nav>
   </header>
 
   <main>
     <section class="story" aria-label="Introduction">
       <div class="stage">
-        <h1 class="welcome">Welcome.</h1>
+        <h1 class="welcome">Welcome.<span class="sr-only"> I’m Tom Rosen.</span></h1>
         <p class="cue" aria-hidden="true">Scroll</p>
         <p class="intro" data-reveal>I’m Tom Rosen. I make games, software and interactive things for the web. I had a few ideas for how to show them to you.<br> I couldn’t pick just one… so here are three.</p>
       </div>
     </section>
 
     <section id="worlds" class="worlds" aria-labelledby="forte">
-      <h2 id="forte" class="forte">Choose your forte.</h2>
+      <h2 id="forte" class="forte">Choose your flavor.</h2>
       <a class="world world--plain" href="/plain/">
         <span class="world-name">Plain</span>
         <span class="world-note">Just the links. Fast and simple.</span>
