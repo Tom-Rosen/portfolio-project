@@ -88,12 +88,16 @@ a:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
 .cue::after { content: ""; width: 40px; height: 2px; background: currentColor; animation: cue 1.6s var(--ease-out) infinite; transform-origin: left; }
 @keyframes cue { 0% { transform: scaleX(0); } 70%, 100% { transform: scaleX(1); opacity: 0; } }
 
-/* Worlds */
-.worlds { padding-top: clamp(48px, 8vw, 120px); }
+/* Worlds: heading plus three rows fill exactly one screen */
+.worlds {
+  height: 100vh; height: 100svh;
+  display: grid; grid-template-rows: auto repeat(3, minmax(0, 1fr));
+  padding-top: 72px; /* clears the fixed top bar */
+}
 
 .forte {
   padding: 0 var(--pad) clamp(24px, 3vw, 48px);
-  font-size: 6.4vw;
+  font-size: min(6.4vw, 9svh);
   line-height: 0.9;
   font-weight: 900;
   font-stretch: 60%;
@@ -105,8 +109,8 @@ a:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
 .world {
   --c: var(--ink);
   position: relative; isolation: isolate;
-  display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px 32px;
-  padding: clamp(20px, 3vw, 40px) var(--pad);
+  display: grid; grid-template-columns: 1fr auto; align-items: center; align-content: center; gap: 8px 32px;
+  padding: clamp(8px, 2svh, 32px) var(--pad);
   border-bottom: 2px solid var(--ink);
   text-decoration: none;
   overflow: hidden;
@@ -127,7 +131,7 @@ a:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
 }
 
 .world-name {
-  font-size: clamp(56px, 13vw, 220px);
+  font-size: min(13vw, 14svh); /* sized by height too, so all three rows fit */
   line-height: 0.9;
   font-weight: 850;
   font-stretch: 100%;
@@ -140,7 +144,7 @@ a:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
 }
 .world-preview {
   grid-column: 2; grid-row: 1 / span 2;
-  width: clamp(72px, 11vw, 180px); aspect-ratio: 1;
+  width: min(11vw, 15svh); aspect-ratio: 1;
   position: relative;
   opacity: 0; transform: scale(0.8);
   transition: opacity 0.4s var(--ease-out), transform 0.6s var(--ease-out);
@@ -178,18 +182,94 @@ a:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
 .world--groovy:is(:hover, :focus-visible, .is-active) .world-preview svg { animation: spin 1.8s linear infinite; }
 @keyframes spin { to { transform: rotate(1turn); } }
 
+/* Custom cursor across the whole page on mouse devices (turned on by JS) */
+.cursor {
+  position: fixed; left: 0; top: 0; z-index: 20;
+  display: flex; align-items: center; gap: 14px;
+  pointer-events: none;
+  opacity: 0; transition: opacity 0.2s var(--ease-out);
+  --fg: var(--ink); --bg: var(--ground);
+}
+.has-cursor .cursor { opacity: 1; }
+.has-cursor, .has-cursor * { cursor: none; }
+
+.cursor-shape {
+  position: relative; flex: none;
+  --s: 14px;
+  width: var(--s); height: var(--s); margin-left: calc(var(--s) / -2); /* centered on the pointer */
+  background: var(--fg);
+  box-shadow: 0 0 0 2px var(--bg); /* outline keeps it visible over same-colored text */
+  border-radius: 2px;
+  rotate: 45deg;
+  transition: width 0.35s var(--ease-out), height 0.35s var(--ease-out), margin 0.35s var(--ease-out),
+              border-radius 0.35s var(--ease-out), rotate 0.5s var(--ease-out), background 0.2s;
+}
+.cursor-shape i { position: absolute; inset: -8px; border-radius: 50%; border: 2px solid var(--fg); opacity: 0; }
+
+.cursor-label {
+  padding: 8px 14px; border-radius: 999px;
+  background: var(--fg); color: var(--bg);
+  font-size: 16px; font-weight: 650; white-space: nowrap;
+  opacity: 0; transform: translateX(-8px) scale(0.9); transform-origin: left center;
+  transition: opacity 0.2s var(--ease-out), transform 0.35s var(--ease-out);
+}
+.cursor.has-label .cursor-label { opacity: 1; transform: none; }
+.cursor.on-link .cursor-shape { --s: 22px; } /* any other link: the diamond grows */
+.cursor.flip { flex-direction: row-reverse; translate: -100% 0; }
+.cursor.flip .cursor-shape { margin-left: 0; margin-right: calc(var(--s) / -2); }
+.cursor.flip .cursor-label { transform-origin: right center; }
+
+/* Over a row the row is flooded with color, so the cursor turns white with colored text */
+.cursor[data-world] { --fg: #fff; }
+.cursor[data-world="plain"] { --bg: var(--plain); }
+.cursor[data-world="tranquil"] { --bg: var(--tranquil); }
+.cursor[data-world="groovy"] { --bg: var(--groovy); }
+
+.cursor[data-world="plain"] .cursor-shape { --s: 18px; rotate: 0deg; border-radius: 0; }
+.cursor[data-world="tranquil"] .cursor-shape { --s: 16px; rotate: 0deg; border-radius: 50%; }
+.cursor[data-world="tranquil"] .cursor-shape i { animation: ripple 1.8s var(--ease-out) infinite; }
+.cursor[data-world="groovy"] .cursor-shape {
+  --s: 26px; border-radius: 50%;
+  background: radial-gradient(circle, var(--groovy) 0 3px, #ffd23f 3px 7px, #111 7px);
+  box-shadow: 0 0 0 2px #fff;
+  animation: spin 1.2s linear infinite;
+}
+
 /* Footer */
 .foot {
   display: flex; justify-content: space-between; padding: 28px var(--pad) 36px;
   font-size: 15px; font-weight: 600;
 }
 .foot a { text-underline-offset: 4px; }
+.foot { flex-wrap: wrap; gap: 12px 24px; }
+.foot-links { display: flex; flex-wrap: wrap; gap: 8px 24px; }
+
+/* "Copied" bubble above the email link */
+.email { position: relative; }
+.email::after {
+  content: "Copied" / ""; /* empty alt text: screen readers get the status message instead */
+  position: absolute; left: 50%; top: calc(100% + 8px);
+  padding: 4px 10px; border-radius: 6px;
+  background: var(--ink); color: var(--ground);
+  font-size: 13px; white-space: nowrap;
+  opacity: 0; transform: translate(-50%, -6px);
+  transition: opacity 0.25s var(--ease-out), transform 0.35s var(--ease-out);
+  pointer-events: none;
+}
+.email.is-copied::after { opacity: 1; transform: translate(-50%, 0); }
+
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* Phones: no hover, so the row nearest the middle of the screen lights up */
 @media (max-width: 640px) {
   .world { grid-template-columns: 1fr auto; }
   .intro { top: 30vh; }
   .welcome { font-size: 15vw; font-stretch: 110%; }
+}
+
+/* Very short screens (phones held sideways): drop the notes so names fit */
+@media (max-height: 520px) {
+  .world-note { display: none; }
 }
 
 /* Reduced motion: no scrubbing, everything readable at once */

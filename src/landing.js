@@ -90,3 +90,94 @@ if (matchMedia('(hover: none)').matches) {
   }, { rootMargin: '-45% 0px -45% 0px' });
   worlds.forEach((w) => middle.observe(w));
 }
+
+// Email: copy the address on click (the mailto link still opens a mail app if there is one).
+const email = document.querySelector('.email');
+const status = document.querySelector('[role="status"]');
+email.addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(email.textContent.trim());
+  } catch {
+    return; // clipboard blocked: the mailto link still works
+  }
+  email.classList.add('is-copied');
+  status.textContent = 'Email address copied';
+  clearTimeout(email._t);
+  email._t = setTimeout(() => { email.classList.remove('is-copied'); status.textContent = ''; }, 1800);
+});
+
+// Custom cursor for the whole page. Edit these lines freely; one is picked at random on each hover.
+const quips = {
+  plain: [
+    'No frills. Just facts.',
+    'For the recruiter in a hurry.',
+    'Zero fish were harmed.',
+    'All killer, no filler.',
+  ],
+  tranquil: [
+    'Deep breaths. The fish are friendly.',
+    'Mind the lily pads.',
+    'Calm, but interactive.',
+    'Koi to meet you.',
+  ],
+  groovy: [
+    'Drop the needle.',
+    'Warning: may contain bops.',
+    'Best with headphones.',
+    'Side B hits different.',
+  ],
+};
+
+const cursor = document.querySelector('.cursor');
+const cursorLabel = cursor.querySelector('.cursor-label');
+
+if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
+  const pos = { x: 0, y: 0 }, target = { x: 0, y: 0 };
+  let frame = 0, lastQuip = '';
+  const glide = reduceMotion.matches ? 1 : 0.22;
+
+  const tick = () => {
+    pos.x += (target.x - pos.x) * glide;
+    pos.y += (target.y - pos.y) * glide;
+    cursor.style.transform = `translate3d(${pos.x}px, ${pos.y}px, 0) translateY(-50%)`;
+    frame = Math.abs(target.x - pos.x) + Math.abs(target.y - pos.y) > 0.1 ? requestAnimationFrame(tick) : 0;
+  };
+
+  const move = (e) => {
+    target.x = e.clientX; target.y = e.clientY;
+    // Flip the label to the left side near the right edge so it never runs off screen.
+    cursor.classList.toggle('flip', e.clientX > innerWidth - cursorLabel.offsetWidth - 60);
+    if (!frame) frame = requestAnimationFrame(tick);
+  };
+
+  // Show on the first mouse movement (the page may load with the mouse already over it), hide when it leaves the window.
+  addEventListener('pointermove', (e) => {
+    if (e.pointerType !== 'mouse') return;
+    if (!document.body.classList.contains('has-cursor')) {
+      pos.x = target.x = e.clientX; pos.y = target.y = e.clientY;
+      document.body.classList.add('has-cursor');
+    }
+    move(e);
+  });
+  document.documentElement.addEventListener('pointerleave', () => document.body.classList.remove('has-cursor'));
+
+  // Links outside the choices make the diamond grow.
+  addEventListener('pointerover', (e) => {
+    cursor.classList.toggle('on-link', !!e.target.closest('a:not(.world)'));
+  });
+
+  for (const row of worlds) {
+    const world = row.className.match(/world--(\w+)/)[1];
+    row.addEventListener('pointerenter', () => {
+      const options = quips[world].filter((q) => q !== lastQuip);
+      lastQuip = options[Math.floor(Math.random() * options.length)];
+      cursorLabel.textContent = lastQuip;
+      cursor.dataset.world = world;
+      cursor.classList.add('has-label');
+    });
+    row.addEventListener('pointerleave', () => {
+      delete cursor.dataset.world;
+      cursor.classList.remove('has-label');
+    });
+  }
+}
