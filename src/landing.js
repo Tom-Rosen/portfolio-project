@@ -162,7 +162,9 @@ if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
     // Flip the label to the left near the right edge (so it stays on screen) or when it would cover the preview art.
     const reach = e.clientX + cursorLabel.offsetWidth + 60;
     const p = preview?.getBoundingClientRect();
-    cursor.classList.toggle('flip', reach > innerWidth || (p && reach > p.left && e.clientX < p.right));
+    // Always pass a real true/false: toggle(name, undefined) switches the class on every move.
+    const labelShown = cursor.classList.contains('has-label');
+    cursor.classList.toggle('flip', labelShown && (reach > innerWidth || (!!p && reach > p.left && e.clientX < p.right)));
     if (!frame) frame = requestAnimationFrame(tick);
   };
 
