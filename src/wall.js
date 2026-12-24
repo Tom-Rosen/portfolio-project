@@ -1,7 +1,6 @@
 // The page background: a wall lit through a window, with leaves moving outside it.
 // Drawn small and stretched (everything in it is soft), so it costs next to nothing.
-const vertex = `#version 300 es
-in vec2 p; void main() { gl_Position = vec4(p, 0.0, 1.0); }`;
+import { context, build } from './gl.js';
 
 const fragment = `#version 300 es
 precision highp float;
@@ -55,6 +54,16 @@ void main() {
   shade *= 1.0 + 0.035 * (at.y - 0.5) - 0.02 * (at.x / wide - 0.5); // the room itself is a little uneven
   vec3 c = mix(shade, sun, light);
   c += vec3(0.022, 0.004, -0.018) * light * (1.0 - light) * 2.0 * (1.0 - night);     // edges of sunlight glow warm
+
+  // Welcome screen only: light rays in the air, fanning out from the sun past the top left corner
+  float rays = 1.0 - smoothstep(0.0, 0.2, day); // strength; gone by the time "Welcome." has moved up
+  vec2 from = at - vec2(-0.25, 1.45);
+  float a = atan(from.x, -from.y) - look.x * 0.10; // they swing with the mouse
+  float ray = 0.5 + 0.22 * sin(a * 17.0 + time * 0.11) + 0.17 * sin(a * 29.0 - time * 0.17 + 1.3) + 0.11 * sin(a * 53.0 + time * 0.23 + 4.0);
+  ray = smoothstep(0.40, 0.84, ray) * (1.0 - smoothstep(0.7, 2.7, length(from))); // they thin out on the way down
+  c *= 1.0 - rays * 0.022 * (1.0 - ray);
+  c = mix(c, sun * 1.03, rays * ray * 0.62);
+
   c += (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) / 255.0; // hides banding
   color = vec4(c, 1.0);
 }`;
@@ -87,24 +96,16 @@ function drawLeaves() {
 
 // Returns { day(v): 0 = morning, 1 = late afternoon, 2 = moonlight; look(x, y): where the mouse is, -1 to 1, y up }, or null without WebGL (the CSS gradient stays).
 export function mountWall(canvas, still, onLost) {
-  const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'low-power' });
+  const gl = context(canvas, { alpha: false });
   if (!gl) return null;
-  const program = gl.createProgram();
-  for (const [type, source] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]]) {
-    const s = gl.createShader(type); gl.shaderSource(s, source); gl.compileShader(s); gl.attachShader(program, s);
-  }
-  gl.linkProgram(program);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) { canvas.hidden = true; console.warn('Wall unavailable', gl.getProgramInfoLog(program)); return null; }
+  const view = build(gl, fragment, ['size', 'time', 'day', 'look']);
+  if (!view) { canvas.hidden = true; return null; }
+  const { program, size, time, day, look } = view;
   gl.useProgram(program);
-  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-  const p = gl.getAttribLocation(program, 'p');
-  gl.enableVertexAttribArray(p); gl.vertexAttribPointer(p, 2, gl.FLOAT, false, 0, 0);
   gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, drawLeaves());
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
   gl.generateMipmap(gl.TEXTURE_2D);
-  const [size, time, day, look] = ['size', 'time', 'day', 'look'].map((n) => gl.getUniformLocation(program, n));
 
   let now = still ? 0.45 : 0, goal = now, last = -1e9, lost = false;
   const eye = { x: 0, y: 0, toX: 0, toY: 0 };

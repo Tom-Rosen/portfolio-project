@@ -59,12 +59,28 @@ a:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
 }
 .bar a { text-decoration: none; }
 .bar-skip { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1.5px; }
-.bar-contact { display: flex; gap: 20px; }
+.bar-links { display: flex; gap: 20px; }
 .bar a { white-space: nowrap; }
+.bar a:focus-visible { outline-color: #fff; } /* the blend mode flips it dark */
+@media (pointer: coarse) { .bar a { padding: 13px 6px; margin: -13px -6px; } } /* finger-sized, without moving anything */
 @media (max-width: 480px) { .skip-more { display: none; } } /* keeps the bar on one line on phones */
 
+/* Scroll position, in place of the browser's own scrollbar. Shows while scrolling (landing.js); touch screens already have one that fades. */
+.progress { display: none; }
+@media (hover: hover) and (pointer: fine) and (forced-colors: none) {
+  .js { scrollbar-width: none; }
+  .js .progress {
+    display: block; position: fixed; right: 0; top: 50%; z-index: 10;
+    width: 20px; height: min(200px, 40vh); translate: 0 -50%;
+    mix-blend-mode: difference; opacity: 0; transition: opacity 0.5s;
+  }
+  .js .progress:is(.is-on, :hover, :active) { opacity: 1; }
+  .progress::before, .progress::after { content: ""; position: absolute; left: 7px; top: 0; width: 6px; height: 100%; border-radius: 3px; background: rgb(255 255 255 / 0.25); }
+  .progress::after { height: 10%; background: #fff; transform: translateY(calc(var(--at, 0) * 900%)); } /* 900% of itself = the rest of the track */
+}
+
 /* Story: sticky stage scrubbed by scroll */
-.story { height: 300vh; position: relative; }
+.story { height: 240vh; position: relative; }
 
 .stage {
   position: sticky; top: 0; height: 100vh; height: 100svh;
@@ -103,18 +119,19 @@ a:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
   font: 500 14px/1.3 var(--mono);
   display: flex; align-items: center; gap: 12px;
 }
-.cue::after, .more::after { content: ""; width: 40px; height: 2px; background: currentColor; animation: cue 1.6s var(--ease-out) infinite; transform-origin: left; }
+.cue::after, .more::after { content: ""; width: 40px; height: 2px; background: currentColor; animation: cue 1.6s var(--ease-out) 3; transform-origin: left; }
 @keyframes cue { 0% { transform: scaleX(0); } 70%, 100% { transform: scaleX(1); opacity: 0; } }
 
 /* Event pass on a lanyard, in the space right of the intro */
 .pass {
   --in: 1; /* 0 = off screen, 1 = in place; landing.js drives it from scroll */
-  position: absolute; top: 0; left: 80%;
+  position: absolute; top: 0; left: 78%; /* keeps the strap clear of the top bar's links */
   width: min(22.5vw, max(42svh, 180px), 360px);
   container-type: inline-size;
   transform: translate(-50%, calc((var(--in) - 1) * 115%));
 }
 @media (min-width: 1400px) { .pass { left: 75%; } }
+@media (min-width: 700px) and (max-width: 900px) and (min-height: 420px) { .pass { width: min(26vw, 42svh); } } /* zoomed in: keep the small print readable */
 
 /* The clear plastic sleeve: a see-through sheet with a thick molded lip */
 .pass-card {
@@ -245,9 +262,10 @@ a:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
 .world--groovy { --c: var(--groovy); transition-delay: 0.16s, 0.16s, 0s; }
 
 /* Color flood wipes up from the bottom edge */
-.world::before {
-  content: ""; position: absolute; inset: -40px 0; z-index: -1; pointer-events: none;
-  background: var(--c);
+.world::before { content: ""; background: var(--c); }
+.world > canvas { width: 100%; height: calc(100% + 80px); } /* row effects (wake.js, grooves.js), lying on the flood and cut to the same shape */
+.world::before, .world > canvas {
+  position: absolute; inset: -40px 0; z-index: -1; pointer-events: none;
   clip-path: polygon(0% calc(40px + (100% - 80px) * var(--wipe) + var(--bow) * 0), 12.5% calc(40px + (100% - 80px) * var(--wipe) + var(--bow) * 0.4375), 25% calc(40px + (100% - 80px) * var(--wipe) + var(--bow) * 0.75), 37.5% calc(40px + (100% - 80px) * var(--wipe) + var(--bow) * 0.9375), 50% calc(40px + (100% - 80px) * var(--wipe) + var(--bow) * 1), 62.5% calc(40px + (100% - 80px) * var(--wipe) + var(--bow) * 0.9375), 75% calc(40px + (100% - 80px) * var(--wipe) + var(--bow) * 0.75), 87.5% calc(40px + (100% - 80px) * var(--wipe) + var(--bow) * 0.4375), 100% calc(40px + (100% - 80px) * var(--wipe) + var(--bow) * 0),
     100% calc(100% - 40px + var(--bow) * 0), 87.5% calc(100% - 40px + var(--bow) * 0.4375), 75% calc(100% - 40px + var(--bow) * 0.75), 62.5% calc(100% - 40px + var(--bow) * 0.9375), 50% calc(100% - 40px + var(--bow) * 1), 37.5% calc(100% - 40px + var(--bow) * 0.9375), 25% calc(100% - 40px + var(--bow) * 0.75), 12.5% calc(100% - 40px + var(--bow) * 0.4375), 0% calc(100% - 40px + var(--bow) * 0));
   transition: --wipe 0.55s var(--ease-out);
@@ -266,6 +284,7 @@ a:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
   grid-column: 1; font: 500 clamp(14px, 1.15vw, 17px)/1.3 var(--mono); color: var(--ink-2);
   transition: color 0.45s var(--ease-out);
 }
+.world-soon { display: inline-block; margin-block: 2px; padding: 0.05em 0.6em; border: 1.5px solid; border-radius: 9em; }
 .world-preview {
   grid-column: 2; grid-row: 1 / span 2;
   width: clamp(48px, 11vw, 15svh); aspect-ratio: 1;
@@ -275,7 +294,7 @@ a:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
 }
 
 .world:is(:hover, :focus-visible, .is-active) { color: #fff; }
-.world:is(:hover, :focus-visible, .is-active)::before { --wipe: 0; }
+.world:is(:hover, :focus-visible, .is-active)::before, .world:is(:hover, :focus-visible, .is-active) > canvas { --wipe: 0; }
 .world:is(:hover, :focus-visible, .is-active) .world-name { font-stretch: 135%; }
 .world:is(:hover, :focus-visible, .is-active) .world-note { color: #fff; }
 .world:is(:hover, :focus-visible, .is-active) .world-preview { opacity: 1; transform: none; }
@@ -325,7 +344,7 @@ a:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
 /* Custom cursor across the whole page on mouse devices (turned on by JS) */
 .cursor {
   position: fixed; left: 0; top: 0; z-index: 20;
-  display: flex; align-items: center; gap: 14px;
+  display: flex; align-items: center; gap: 12px;
   pointer-events: none;
   opacity: 0; transition: opacity 0.2s var(--ease-out);
   --fg: var(--ink); --bg: var(--ground);
@@ -418,7 +437,7 @@ a:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
 .has-night:not(.is-night) .email:hover { color: var(--groovy); }
 .reach a:focus-visible { outline-color: currentColor; }
 .reach-hint, .reach-links { font: 500 clamp(14px, 1.15vw, 18px)/1.3 var(--mono); }
-.reach-hint { margin-top: 10px; }
+.reach-hint { margin-top: 12px; }
 .reach-hint::before { content: "Tap to email me"; }
 @media (pointer: fine) { .reach-hint::before { content: "Click to copy"; } }
 .email.is-copied + .reach-hint::before { content: "Copied. Talk soon!"; }
@@ -428,9 +447,8 @@ a:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
 
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-/* Phones: a shorter story, and the intro sits lower so it fills the screen */
+/* Phones: the intro sits lower so it fills the screen */
 @media (max-width: 640px) {
-  .story { height: 240vh; }
   .intro { top: 34svh; font-size: max(26px, min(8.4vw, 4.6svh)); }
   .world-face { gap: 8px 16px; }
   .welcome { font-size: 15vw; font-stretch: 110%; }
@@ -443,14 +461,16 @@ a:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
   .pass { bottom: 12px; }
 }
 
-/* Very short screens (phones held sideways): drop the notes so names fit */
+/* Very short screens (phones held sideways): notes go beside the names, so both fit */
 @media (max-height: 520px) {
   .more { padding-block: 8px; }
   .reach { padding-block: 60px 20px; gap: 8px; }
   .reach-ask, .reach-tag { font-size: 20px; }
   .reach-hint { margin-top: 4px; }
   .reach-links { margin-top: 0; }
-  .world-note { display: none; }
+  .world-face { grid-template-columns: 1fr 1fr auto; } /* notes move beside the names */
+  .world-note { grid-column: 2; }
+  .world-preview { grid-column: 3; grid-row: 1; }
   .pass-facts { font-size: 10px; gap: 4px; }
   .pass-facts div { display: block; position: relative; }
   .pass-facts dt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -474,7 +494,7 @@ a:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
     padding: 3cqw 4cqw;
   }
   .pass-name { font-size: 11.5cqw; }
-  .pass-facts { margin: 0; gap: 5px; font-size: max(11px, 3.5cqw); }
+  .pass-facts { margin: 0; gap: 4px; font-size: max(11px, 3.5cqw); }
   .pass-facts div { display: block; position: relative; }
   .pass-facts dt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } /* screen readers only: no room for labels */
   .pass-tags { grid-column: 1 / -1; margin: 0; }

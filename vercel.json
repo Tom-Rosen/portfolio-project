@@ -1,1 +1,1 @@
-{ "framework": "vite" }
+{ "framework": "vite", "buildCommand": "npm test && npm run build" }

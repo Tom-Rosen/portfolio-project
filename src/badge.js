@@ -176,10 +176,16 @@ export async function mountBadge(stage, pass) {
     g.fillText('Tom', pad - 8, 390); g.fillText('Rosen', pad - 8, 692);
     g.letterSpacing = '-0.5px';
     let y = 1385;
-    for (const [label, ...lines] of [['Now', 'Software Engineer,', 'Enterprise Mobility'], ['Studied', 'CS and Game Design,', 'UW–Madison'], ['Based in', 'Chicago, IL']]) {
+    for (const fact of pass.querySelectorAll('.pass-facts div')) {
+      const [label, value] = [...fact.children].map((el) => el.textContent);
       g.font = '500 74px "DM Mono"'; g.fillStyle = '#4a4a46'; g.fillText(label, pad, y);
       g.font = '700 80px Pass'; g.fillStyle = '#121212';
-      for (const l of lines) { g.fillText(l, pad + 385, y); y += 92; }
+      let line = '';
+      for (const word of value.split(' ')) {
+        const longer = line ? `${line} ${word}` : word;
+        if (line && g.measureText(longer).width > W - pad * 2 - 385) { g.fillText(line, pad + 385, y); y += 92; line = word; } else line = longer;
+      }
+      g.fillText(line, pad + 385, y); y += 92;
       y += 42;
     }
     let x = pad; g.font = '700 70px Pass';
@@ -381,7 +387,7 @@ export async function mountBadge(stage, pass) {
 
   /* ---------- Motion ---------- */
   const timer = new THREE.Timer(); timer.connect(document);
-  let onScreen = true, enabled = true, running = false, frames = 0, spent = 0;
+  let onScreen = true, enabled = true, lost = false, running = false, frames = 0, spent = 0;
 
   // Stand a piece on its hinge: `top` is where its other end points, `front` where its face looks
   const basis = new THREE.Matrix4(), X = V(0, 0), Y = V(0, 0), Z = V(0, 0);
@@ -479,7 +485,7 @@ export async function mountBadge(stage, pass) {
     if (!onScreen) { letGo(); lanyard.reset(); } // nobody is looking: jump to the final pose
     sync();
   }).observe(canvas);
-  canvas.addEventListener('webglcontextlost', () => api.enable(false)); // the drawn badge takes over
+  canvas.addEventListener('webglcontextlost', () => { lost = true; api.enable(false); }); // the drawn badge takes over for good
 
   const api = {
     /** v: 0 to 1, how far the intro has scrolled in. The gap between the two limits stops flicker at the edge. */
@@ -491,7 +497,7 @@ export async function mountBadge(stage, pass) {
       }
       sync();
     },
-    enable(on) { enabled = on; stage.classList.toggle('has-3d', on); if (on) { resize(); draw(); } else letGo(); sync(); },
+    enable(on) { on &&= !lost; enabled = on; stage.classList.toggle('has-3d', on); if (on) { resize(); draw(); } else letGo(); sync(); },
   };
   return api;
 }
