@@ -47,12 +47,17 @@ function splitWords(el) {
 
 const words = splitWords(intro);
 
-// "Welcome." turns toward the mouse, around its own middle.
-const tilt = { x: 0, y: 0, toX: 0, toY: 0, top: 0, scale: 1, amount: 1, frame: 0, last: 0 };
+// "Welcome." and the email turn toward the mouse, around their own middle.
+const tilt = { x: 0, y: 0, toX: 0, toY: 0, top: 0, scale: 1, amount: 1, email: 0, frame: 0, last: 0 };
+const lean = (x, y) => `translate(${x * 2}%, ${y * -6}%) perspective(125vw) rotateX(${y * 14}deg) rotateY(${x * 9}deg) rotateZ(${x * y * -1.5}deg)`;
 function placeWelcome() {
   const x = tilt.x * tilt.amount, y = tilt.y * tilt.amount;
   welcome.style.transform = `translate3d(0, ${tilt.top}px, 0) scale(${tilt.scale})` + (x || y
-    ? ` translate(${50 + x * 2}%, ${50 - y * 6}%) perspective(125vw) rotateX(${y * 14}deg) rotateY(${x * 9}deg) rotateZ(${x * y * -1.5}deg) translate(-50%, -50%)` : '');
+    ? ` translate(50%, 50%) ${lean(x, y)} translate(-50%, -50%)` : '');
+}
+function placeEmail() {
+  const x = tilt.x * tilt.email, y = tilt.y * tilt.email;
+  reachEmail.style.transform = x || y ? lean(x, y) : '';
 }
 function stepTilt(ms) {
   const k = 1 - Math.exp(-Math.min(ms - tilt.last, 50) / 160); tilt.last = ms;
@@ -60,6 +65,7 @@ function stepTilt(ms) {
   const done = Math.abs(tilt.toX - tilt.x) + Math.abs(tilt.toY - tilt.y) < 0.001;
   if (done) { tilt.x = tilt.toX; tilt.y = tilt.toY; }
   if (tilt.amount) placeWelcome();
+  if (tilt.email) placeEmail();
   tilt.frame = done ? 0 : requestAnimationFrame(stepTilt);
 }
 // Mouse position from the middle of the window, -1 to 1, y up
@@ -136,6 +142,9 @@ function render() {
 
   // The email opens up the same way.
   reachEmail.style.setProperty('--open', `${55 + 35 * ease(clamp((last - 0.35) / 0.6))}%`);
+
+  tilt.email = clamp((last - 0.35) / 0.6); // the tilt grows as the last screen arrives
+  placeEmail();
 
   // Rows roll in over a curve: tipped back as they enter, flat once the section fills the screen.
   worlds.forEach((w, i) => w.style.setProperty('--tip', clamp(toGo / Math.max(1, enters[i])).toFixed(4)));
