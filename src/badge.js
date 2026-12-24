@@ -364,8 +364,10 @@ export async function mountBadge(stage, pass) {
   const box = pass.querySelector('.pass-card');
   let sharpness = Math.min(devicePixelRatio, 2);
   function resize() {
-    const w = stage.clientWidth, h = stage.clientHeight, unit = 2 / box.offsetWidth, focus = box.offsetTop + 0.85 / unit;
-    if (!w || !h) return;
+    const spill = Math.round(box.offsetWidth * 0.6); // room below the intro for the shadow
+    const w = stage.clientWidth, h = stage.clientHeight + spill, unit = 2 / box.offsetWidth, focus = box.offsetTop + 0.85 / unit;
+    if (!w || !box.offsetWidth) return;
+    canvas.style.height = `${h}px`;
     renderer.setPixelRatio(sharpness);
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
@@ -474,7 +476,7 @@ export async function mountBadge(stage, pass) {
     onScreen = e.isIntersecting;
     if (!onScreen) { letGo(); lanyard.reset(); } // nobody is looking: jump to the final pose
     sync();
-  }).observe(stage);
+  }).observe(canvas);
   canvas.addEventListener('webglcontextlost', () => api.enable(false)); // the drawn badge takes over
 
   const api = {

@@ -55,7 +55,8 @@ a:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
 .stage {
   position: sticky; top: 0; height: 100vh; height: 100svh;
   padding: 0 var(--pad);
-  overflow: hidden;
+  overflow: hidden; /* older browsers */
+  overflow: clip visible; /* the badge's shadow falls onto the next section */
 }
 
 .welcome {
@@ -172,7 +173,7 @@ a:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
 .rig-shadow-clasp { fill: #121212; stroke: none; }
 
 /* 3D version (badge.js): floats in front of the text. The drawn pass stays as real text for screen readers. */
-.badge-3d { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.badge-3d { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
 .has-3d { touch-action: pan-y pinch-zoom; } /* fingers can flick the badge sideways and still scroll the page */
 .pass { transition: opacity 0.3s; }
 .has-3d .pass { opacity: 0; pointer-events: none; }
@@ -182,12 +183,12 @@ a:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
 .worlds {
   height: 100vh; height: 100svh;
   display: grid; grid-template-rows: auto repeat(3, minmax(0, 1fr));
-  padding-top: 72px; /* clears the fixed top bar */
+  padding-top: 64px; /* clears the fixed top bar */
 }
 
 .forte {
-  padding: 0 var(--pad) clamp(24px, 3vw, 48px);
-  font-size: min(6.4vw, 9svh);
+  padding: 0 var(--pad) clamp(14px, 1.6vw, 26px);
+  font-size: min(5.7vw, max(4.6vw, 28px), 6.5svh); /* 5.7vw: widest that still fits a phone when fully stretched */
   line-height: 0.9;
   font-weight: 900;
   font-stretch: 60%;
