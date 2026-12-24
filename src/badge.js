@@ -1,18 +1,30 @@
 // The 3D event pass. Loaded on its own after the landing page, so it never delays the first screen.
 // Units: the badge is 2 wide and 3 tall, its top edge is y = 0, the wall is behind it.
 import * as THREE from 'three';
+import { createLanyard } from './badge-physics.js';
 
 export async function mountBadge(stage, pass) {
   const canvas = document.createElement('canvas');
   canvas.className = 'badge-3d';
   canvas.setAttribute('aria-hidden', 'true'); // the same facts are real text in .pass
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
   // No tone mapping: the wall seen through the plastic must match the page color exactly
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.VSMShadowMap;
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color('#ededea');
+  // The canvas floats over the page. The scene is lit as if it hung on a wall in the page color; this turns "looks like the wall"
+  // into real transparency, so the page color matches exactly and page text shows behind the badge and through its plastic.
+  const PAGE = '#ededea';
+  const seeThrough = (sh) => {
+    const c = [1, 3, 5].map((i) => (parseInt(PAGE.slice(i, i + 2), 16) / 255).toFixed(5));
+    sh.fragmentShader = sh.fragmentShader.replace('#include <colorspace_fragment>', `#include <colorspace_fragment>
+      if (linearToOutputTexel(vec4(0.5)).r > 0.6) { // only when drawing to the screen, not into the buffer the plastic looks through
+        vec3 page = vec3(${c}), seen = clamp(gl_FragColor.rgb, 0.0, 1.0), part = seen / page;
+        float a = max(gl_FragColor.a, 1.0 - min(part.r, min(part.g, part.b)));
+        gl_FragColor = vec4(max(seen - page * (1.0 - a), 0.0), a);
+      }`);
+  };
   const camera = new THREE.PerspectiveCamera(24, 1, 0.1, 60);
   const V = (x, y, z = 0) => new THREE.Vector3(x, y, z);
 
@@ -51,19 +63,20 @@ export async function mountBadge(stage, pass) {
     l.position.set(KEY.x + a * 1.5, KEY.y + b * 1.5, KEY.z);
     l.target.position.set(0, -1, 0);
     l.castShadow = true;
-    l.shadow.mapSize.set(512, 512);
-    Object.assign(l.shadow.camera, { left: -3.4, right: 3.4, top: 4.2, bottom: -3.2, near: 1, far: 18 });
+    l.shadow.mapSize.set(768, 768);
+    Object.assign(l.shadow.camera, { left: -5, right: 5, top: 4.4, bottom: -4.4, near: 1, far: 18 });
     l.shadow.radius = 6; l.shadow.blurSamples = 10; l.shadow.bias = -0.004; // enough that the wall never shadows itself
     scene.add(l, l.target); lights.push(l);
   }
   // Wall painted the exact page color, darkened only by missing light. Opaque, so the plastic can see (and bend) the shadows on it.
   const full = lights.reduce((sum, l) => sum + l.intensity * l.position.clone().sub(l.target.position).normalize().z, 0) / Math.PI;
   const shade = new THREE.MeshLambertMaterial({ color: 0xffffff });
-  const ground = new THREE.Color('#ededea');
+  const ground = new THREE.Color(PAGE);
   shade.onBeforeCompile = (sh) => {
     sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>',
       `float lost = clamp(1.0 - reflectedLight.directDiffuse.r / ${full.toFixed(5)}, 0.0, 1.0);
-      gl_FragColor = vec4(vec3(${ground.toArray().map((c) => c.toFixed(5))}) * (1.0 - vec3(0.45) * lost), 1.0);`);
+      gl_FragColor = vec4(vec3(${ground.toArray().map((c) => c.toFixed(5))}) * (1.0 - vec3(0.45) * lost), 0.0);`);
+    seeThrough(sh);
   };
   const wall = new THREE.Mesh(new THREE.PlaneGeometry(40, 30), shade);
   wall.position.z = -0.5;
@@ -132,6 +145,7 @@ export async function mountBadge(stage, pass) {
     attenuationColor: new THREE.Color(0xc4d3da), attenuationDistance: 1.6,
     clearcoat: 1, clearcoatRoughness: 0.05, clearcoatNormalMap: waves, clearcoatNormalScale: new THREE.Vector2(0.6, 0.6),
   });
+  film.onBeforeCompile = vinyl.onBeforeCompile = seeThrough;
   const steel = new THREE.MeshStandardMaterial({
     color: 0xc9cacd, metalness: 1, roughness: 0.2,
     normalMap: repeating(normalMap(256, (u, v) => n7(u, v) + n90(u, v) * 0.05, 1.2)), normalScale: new THREE.Vector2(0.25, 0.25),
@@ -201,28 +215,37 @@ export async function mountBadge(stage, pass) {
     geo.computeVertexNormals();
     return geo;
   }
-  // Flat woven strap with rounded edges, following `points`; `side` gives its width direction
-  function ribbon(points, side, w = 0.155, t = 0.02) {
-    const xs = [-1, -0.97, -0.5, 0, 0.5, 0.97, 1], ring = [...xs.map((x) => [x, Math.abs(x) === 1 ? 0.35 : 1]), ...xs.slice().reverse().map((x) => [x, Math.abs(x) === 1 ? -0.35 : -1])];
-    ring.push(ring[0]);
-    const pos = [], uv = [], idx = [], R = ring.length;
-    let len = 0;
+  // Flat woven strap with rounded edges, following `points`; `side(i, T)` gives its width direction.
+  // Pass the geometry back in to bend an existing strap instead of building a new one.
+  const edge = [-1, -0.97, -0.5, 0, 0.5, 0.97, 1];
+  const section = [...edge.map((x) => [x, Math.abs(x) === 1 ? 0.35 : 1]), ...edge.slice().reverse().map((x) => [x, Math.abs(x) === 1 ? -0.35 : -1])];
+  section.push(section[0]);
+  function ribbon(points, side, geo = null, w = 0.155, t = 0.02) {
+    const last = points.length - 1, R = section.length;
+    if (!geo) {
+      const uv = [], idx = [];
+      let len = 0;
+      points.forEach((c, i) => {
+        if (i) len += c.distanceTo(points[i - 1]);
+        for (const [a] of section) uv.push(a / 2 + 0.5, len / w);
+        if (i) for (let j = 0; j < R - 1; j++) { const a = (i - 1) * R + j, b = i * R + j; idx.push(a, a + 1, b, b, a + 1, b + 1); }
+      });
+      for (const base of [0, last * R]) for (let j = 1; j < R - 2; j++) idx.push(base, base + j, base + j + 1);
+      geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(points.length * R * 3), 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+      geo.setIndex(idx);
+    }
+    const pos = geo.attributes.position, T = V(0, 0), S = V(0, 0), N = V(0, 0);
     points.forEach((c, i) => {
-      const T = points[Math.min(i + 1, points.length - 1)].clone().sub(points[Math.max(i - 1, 0)]).normalize();
-      const S = side(i / (points.length - 1)).clone().addScaledVector(T, -side(i / (points.length - 1)).dot(T)).normalize();
-      const N = S.clone().cross(T);
-      if (i) len += c.distanceTo(points[i - 1]);
-      for (const [a, b] of ring) {
-        const q = c.clone().addScaledVector(S, a * w / 2).addScaledVector(N, b * t / 2);
-        pos.push(q.x, q.y, q.z); uv.push(a / 2 + 0.5, len / w);
-      }
-      if (i) for (let j = 0; j < R - 1; j++) { const a = (i - 1) * R + j, b = i * R + j; idx.push(a, a + 1, b, b, a + 1, b + 1); }
+      T.copy(points[Math.min(i + 1, last)]).sub(points[Math.max(i - 1, 0)]).normalize();
+      S.copy(side(i / last, T)); S.addScaledVector(T, -S.dot(T)).normalize();
+      N.crossVectors(S, T);
+      section.forEach(([a, b], j) => pos.setXYZ(i * R + j,
+        c.x + S.x * a * w / 2 + N.x * b * t / 2, c.y + S.y * a * w / 2 + N.y * b * t / 2, c.z + S.z * a * w / 2 + N.z * b * t / 2));
     });
-    for (const base of [0, (points.length - 1) * R]) for (let j = 1; j < R - 2; j++) idx.push(base, base + j, base + j + 1);
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-    geo.setIndex(idx); geo.computeVertexNormals();
+    pos.needsUpdate = true;
+    geo.computeVertexNormals();
     return geo;
   }
   const mesh = (geo, mat, parent, cast = true, receive = true) => {
@@ -230,11 +253,11 @@ export async function mountBadge(stage, pass) {
   };
 
   /* ---------- Badge ---------- */
-  const rig = new THREE.Group(), badge = new THREE.Group(), clasp = new THREE.Group();
+  const rig = new THREE.Group(), badge = new THREE.Group(), clasp = new THREE.Group(), loop = new THREE.Group();
   scene.add(rig);
   const SLOT_TOP = -0.135;
-  badge.position.y = SLOT_TOP; // pivot where the metal actually touches the slot
-  rig.add(badge, clasp);
+  // Three hinged pieces: the sewn loop (turns on the ring), the metal (turns in the slot) and the badge. Each group's origin is its hinge.
+  rig.add(badge, clasp, loop);
   const card = new THREE.Group(); card.position.y = -SLOT_TOP; badge.add(card);
 
   const outline = (hw, top, bottom, r) => {
@@ -295,7 +318,10 @@ export async function mountBadge(stage, pass) {
 
   /* ---------- Clasp, ring and strap ---------- */
   // A snap hook through the slot. It must sit across the sheet, so it is turned side-on like a real one.
-  const hook = new THREE.Group(); hook.rotation.y = 0.95; clasp.add(hook);
+  const RING = 0.495, metal = new THREE.Group(), sewn = new THREE.Group();
+  metal.position.y = -SLOT_TOP; clasp.add(metal);
+  sewn.position.y = -RING; loop.add(sewn);
+  const hook = new THREE.Group(); hook.rotation.y = 0.95; metal.add(hook);
   mesh(taperedTube([V(0, 0.2), V(-0.025, 0.165), V(-0.078, 0.09), V(-0.1, 0), V(-0.083, -0.09), V(-0.03, -0.155), V(0.035, -0.155), V(0.083, -0.1), V(0.097, -0.035)],
     (t) => 0.04 - 0.016 * Math.min(1, t * 2.2) + 0.003 * Math.max(0, t - 0.6)), steel, hook);
   mesh(new THREE.SphereGeometry(0.026, 20, 14).translate(0.097, -0.03, 0), steel, hook);
@@ -304,9 +330,9 @@ export async function mountBadge(stage, pass) {
   mesh(new THREE.SphereGeometry(0.02, 16, 12).translate(0.128, 0.128, 0), steel, hook);
   // Swivel barrel
   mesh(new THREE.LatheGeometry([[0.001, 0.15], [0.04, 0.155], [0.052, 0.175], [0.052, 0.205], [0.04, 0.22], [0.028, 0.228], [0.028, 0.248], [0.05, 0.256], [0.058, 0.272], [0.058, 0.298], [0.046, 0.314], [0.001, 0.322]]
-    .map(([x, y]) => new THREE.Vector2(x, y)), 40), steel, clasp);
+    .map(([x, y]) => new THREE.Vector2(x, y)), 40), steel, metal);
   // D-ring
-  mesh(taperedTube([V(-0.085, 0.495), V(0.085, 0.495), V(0.118, 0.47), V(0.122, 0.41), V(0.09, 0.335), V(0, 0.3), V(-0.09, 0.335), V(-0.122, 0.41), V(-0.118, 0.47)], () => 0.023, true, 140), steel, clasp);
+  mesh(taperedTube([V(-0.085, 0.495), V(0.085, 0.495), V(0.118, 0.47), V(0.122, 0.41), V(0.09, 0.335), V(0, 0.3), V(-0.09, 0.335), V(-0.122, 0.41), V(-0.118, 0.47)], () => 0.023, true, 140), steel, metal);
 
   const straight = () => V(1, 0, 0);
   // The strap folds around the ring's bar and is sewn back on itself
@@ -314,55 +340,69 @@ export async function mountBadge(stage, pass) {
   for (let i = 0; i <= 14; i++) fold.push(V(0, 0.84 - i / 14 * 0.345, 0.037 + 0.004 * Math.sin(i / 14 * Math.PI)));
   for (let i = 1; i < 14; i++) { const a = i / 14 * Math.PI; fold.push(V(0, 0.495 - Math.sin(a) * 0.037, Math.cos(a) * 0.037)); }
   for (let i = 0; i <= 14; i++) fold.push(V(0, 0.495 + i / 14 * 0.33, -0.037));
-  mesh(ribbon(fold, straight), cloth, clasp);
+  mesh(ribbon(fold, straight), cloth, sewn);
   const stitches = new THREE.InstancedMesh(new THREE.CapsuleGeometry(0.0042, 0.011, 3, 8).rotateZ(Math.PI / 2 + 0.12), thread, 28);
   [0.63, 0.655, 0.785, 0.81].forEach((y, row) => { for (let i = 0; i < 7; i++) stitches.setMatrixAt(row * 7 + i, new THREE.Matrix4().setPosition((i - 3) * 0.02, y, 0.0495)); });
-  clasp.add(stitches);
-  // The two arms run far above the frame
-  for (const s of [-1, 1]) {
-    const pts = [];
-    for (let i = 0; i <= 80; i++) {
-      const t = i / 80, y = 0.69 + t * 7;
-      pts.push(V(-s * 0.014 + s * (t * 7) * 0.42 + s * 0.05 * Math.sin(t * 5), y, s * 0.012 + 0.10 * Math.sin(t * 6) * t));
-    }
-    const dir = V(1, -s * 0.42, 0).normalize();
-    mesh(ribbon(pts, (t) => dir.clone().applyAxisAngle(V(s * 0.42, 1).normalize(), s * 0.55 * Math.sin(Math.min(1, t * 2.2) * 1.6))), cloth, clasp);
-  }
+  sewn.add(stitches);
+  // The two arms are re-laid along the simulated strap every frame
+  const lanyard = createLanyard();
+  const FRONT = V(0, 0, 1), across = V(0, 0);
+  const arms = [-1, 1].map((s, n) => {
+    const knots = Array.from({ length: lanyard.ARM + 1 }, () => V(0, 0));
+    const curve = new THREE.CatmullRomCurve3(knots, false, 'centripetal');
+    const arm = { mesh: null, lay() {
+      knots.forEach((k, i) => k.fromArray(lanyard.points[i === lanyard.ARM ? lanyard.J : n * lanyard.ARM + i]));
+      knots[lanyard.ARM].x -= s * 0.014; knots[lanyard.ARM].z += s * 0.012; // side by side inside the sewn loop
+      const pts = Array.from({ length: 49 }, (_, i) => curve.getPoint(i / 48));
+      // Flat to the viewer at the loop, with a lazy twist higher up
+      return ribbon(pts, (t, T) => across.crossVectors(FRONT, T).negate().applyAxisAngle(T, s * 0.5 * Math.sin((1 - t) * 2.4)), arm.mesh?.geometry);
+    } };
+    return arm;
+  });
 
   /* ---------- Framing: line the 3D badge up with the .pass box, so CSS still decides its size and place ---------- */
   const box = pass.querySelector('.pass-card');
-  let hidden = 6; // how far up the badge starts, in badge units
   let sharpness = Math.min(devicePixelRatio, 2);
   function resize() {
     const w = stage.clientWidth, h = stage.clientHeight, unit = 2 / box.offsetWidth, focus = box.offsetTop + 0.85 / unit;
+    if (!w || !h) return;
     renderer.setPixelRatio(sharpness);
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.position.set(0, -0.85, h * unit / 2 / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
     // Slide the picture instead of the camera, so the badge is seen straight on wherever it hangs
     camera.setViewOffset(w, h, w / 2 - pass.offsetLeft, h / 2 - focus, w, h);
-    hidden = (box.offsetTop + box.offsetHeight * 1.45) * unit; // the extra clears its shadow too
+    lanyard.layout(box.offsetTop * unit);
   }
 
-  /* ---------- Motion: a gentle lean toward the mouse, no physics yet ---------- */
-  const lean = { x: 0, y: 0, tx: 0, ty: 0 };
-  addEventListener('pointermove', (e) => { lean.tx = e.clientX / innerWidth * 2 - 1; lean.ty = e.clientY / innerHeight * 2 - 1; });
+  /* ---------- Motion ---------- */
   const timer = new THREE.Timer(); timer.connect(document);
-  let enter = 0, onScreen = true, enabled = true, running = false, frames = 0, spent = 0;
+  let onScreen = true, enabled = true, running = false, frames = 0, spent = 0;
 
-  function draw() {
-    const t = timer.getElapsed(), k = 1 - Math.exp(-Math.min(timer.getDelta(), 0.1) * 5);
-    lean.x += (lean.tx - lean.x) * k; lean.y += (lean.ty - lean.y) * k;
-    const rx = 0.02 + lean.y * 0.16, ry = -0.12 + lean.x * 0.5 + Math.sin(t * 0.7) * 0.05, rz = -0.045 + Math.sin(t * 0.9) * 0.012;
-    badge.rotation.set(rx, ry, rz);
-    clasp.rotation.set(rx * 0.25, ry * 0.45, rz * 0.35);
-    rig.position.y = (1 - enter) * hidden;
-    rig.visible = enter > 0;
+  // Stand a piece on its hinge: `top` is where its other end points, `front` where its face looks
+  const basis = new THREE.Matrix4(), X = V(0, 0), Y = V(0, 0), Z = V(0, 0);
+  function stand(group, at, top, front) {
+    group.position.fromArray(at);
+    Y.fromArray(top).sub(group.position).normalize();
+    X.crossVectors(Y, front).normalize(); Z.crossVectors(X, Y);
+    group.quaternion.setFromRotationMatrix(basis.makeBasis(X, Y, Z));
+  }
+  const face = V(0, 0), half = V(0, 0);
+  function draw(dt = 0) {
+    lanyard.step(dt);
+    const { points, J, R, S } = lanyard, f = lanyard.frame();
+    rig.visible = !lanyard.gone;
+    badge.position.fromArray(points[S]);
+    face.fromArray(f.front);
+    badge.quaternion.setFromRotationMatrix(basis.makeBasis(X.fromArray(f.right), Y.fromArray(f.up), face));
+    stand(clasp, points[S], points[R], half.copy(FRONT).multiplyScalar(0.55).addScaledVector(face, 0.45)); // the swivel takes up part of the turn
+    stand(loop, points[R], points[J], FRONT);
+    arms.forEach((arm) => { const geo = arm.lay(); if (!arm.mesh) { arm.mesh = mesh(geo, cloth, rig); arm.mesh.frustumCulled = false; } });
     renderer.render(scene, camera);
   }
   function frame() {
     timer.update();
-    draw();
+    draw(timer.getDelta());
     // Slow device: trade sharpness for smooth motion, one step at a time
     const d = timer.getDelta();
     if (d < 0.1) { frames++; spent += d; }
@@ -370,35 +410,84 @@ export async function mountBadge(stage, pass) {
       if (spent / frames > 0.021 && sharpness > 1) { sharpness = Math.max(1, sharpness - 0.5); resize(); draw(); }
       frames = spent = 0;
     }
+    if (lanyard.gone) sync(); // this frame drew the empty wall, so it is safe to stop
   }
   // Only draw while there is something to see
   function sync() {
-    const want = enabled && onScreen && enter > 0;
+    const want = enabled && onScreen && (lanyard.shown || !lanyard.gone);
     if (want === running) return;
     running = want; frames = spent = 0;
+    if (want) timer.update(); // forget the time spent stopped
     renderer.setAnimationLoop(want ? frame : null);
   }
+
+  /* ---------- Grab and throw ---------- */
+  const grip = new THREE.Mesh(new THREE.PlaneGeometry(2, 3).translate(0, -1.5, 0), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
+  grip.visible = false; card.add(grip); // never drawn; raycasts still hit it
+  const ray = new THREE.Raycaster(), pointer = new THREE.Vector2(), hand = new THREE.Plane(FRONT, -0.4), spot = V(0, 0);
+  const aim = (e) => {
+    const b = canvas.getBoundingClientRect();
+    pointer.set((e.clientX - b.left) / b.width * 2 - 1, 1 - (e.clientY - b.top) / b.height * 2);
+    ray.setFromCamera(pointer, camera);
+  };
+  const inHand = () => ray.ray.intersectPlane(hand, spot).toArray(); // held a little off the wall
+  const over = () => (enabled && lanyard.shown ? ray.intersectObject(grip, false)[0] : undefined);
+  const mood = (name) => { if (document.body.dataset.badge !== name) document.body.dataset.badge = name; }; // the cursor styles read this
+  let finger = null;
+  function letGo() { finger = null; lanyard.release(); mood(''); }
+
+  stage.addEventListener('pointerdown', (e) => {
+    if (e.button || finger !== null || e.target.closest('a')) return;
+    aim(e);
+    const hit = over();
+    if (!hit) return;
+    e.preventDefault(); // no text selection while dragging
+    finger = e.pointerId;
+    stage.setPointerCapture(finger);
+    const { x, y } = card.worldToLocal(hit.point);
+    lanyard.grab(x, y, inHand());
+    mood('held');
+  });
+  addEventListener('pointermove', (e) => {
+    lanyard.lean.x = e.clientX / innerWidth * 2 - 1; lanyard.lean.y = e.clientY / innerHeight * 2 - 1;
+    if (!running) return;
+    if (finger === null) { if (e.pointerType === 'mouse') { aim(e); mood(over() ? 'near' : ''); } return; }
+    if (e.pointerId !== finger) return;
+    aim(e); lanyard.drag(inHand());
+  });
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) stage.addEventListener(type, (e) => { if (e.pointerId === finger) letGo(); });
+  addEventListener('blur', letGo);
+  let scrolled = scrollY;
+  addEventListener('scroll', () => { lanyard.nudge((scrollY - scrolled) * 0.03); scrolled = scrollY; }, { passive: true }); // scrolling stirs the air
 
   paper.map = await print();
   resize();
   await renderer.compileAsync(scene, camera);
   // Draw it once in view, so shaders, textures and shadow maps are on the graphics card before anyone scrolls to it
-  enter = 1; draw(); enter = 0; draw();
-  stage.prepend(canvas);
+  lanyard.show(true); lanyard.reset(); draw();
+  lanyard.show(false); lanyard.reset(); draw();
+  stage.append(canvas);
   stage.classList.add('has-3d');
 
   new ResizeObserver(() => { if (enabled) { resize(); draw(); } }).observe(stage);
-  new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; sync(); }).observe(stage);
+  new IntersectionObserver(([e]) => {
+    onScreen = e.isIntersecting;
+    if (!onScreen) { letGo(); lanyard.reset(); } // nobody is looking: jump to the final pose
+    sync();
+  }).observe(stage);
   canvas.addEventListener('webglcontextlost', () => api.enable(false)); // the drawn badge takes over
 
   const api = {
+    /** v: 0 to 1, how far the intro has scrolled in. The gap between the two limits stops flicker at the edge. */
     place(v) {
-      const left = enter > 0 && v === 0;
-      enter = v;
+      if (lanyard.shown ? v < 0.3 : v > 0.5) {
+        lanyard.show(!lanyard.shown);
+        if (!lanyard.shown) letGo();
+        if (!onScreen) { lanyard.reset(); if (enabled) draw(); }
+      }
       sync();
-      if (left && enabled) draw(); // the loop has stopped (or was already off): clear the last frame, or the badge stays on screen
     },
-    enable(on) { enabled = on; stage.classList.toggle('has-3d', on); if (on) { resize(); draw(); } sync(); },
+    enable(on) { enabled = on; stage.classList.toggle('has-3d', on); if (on) { resize(); draw(); } else letGo(); sync(); },
   };
   return api;
 }
