@@ -167,6 +167,7 @@ export async function mountBadge(stage, pass) {
     // One face per width: a single stretch value pins the variable font's width axis, in every browser
     await Promise.all([['Pass Wide', '900', '110%'], ['Pass', '100 900', '100%']].map(async ([name, weight, stretch]) =>
       document.fonts.add(await new FontFace(name, `url(${url})`, { weight, stretch }).load())));
+    await document.fonts.load('500 74px "DM Mono"');
     const W = 1620, H = 2160, c = document.createElement('canvas'); c.width = W; c.height = H;
     const g = c.getContext('2d'), pad = 108;
     g.fillStyle = '#fcfcf9'; g.fillRect(0, 0, W, H);
@@ -176,7 +177,7 @@ export async function mountBadge(stage, pass) {
     g.letterSpacing = '-0.5px';
     let y = 1385;
     for (const [label, ...lines] of [['Now', 'Software Engineer,', 'Enterprise Mobility'], ['Studied', 'CS and Game Design,', 'UW–Madison'], ['Based in', 'Chicago, IL']]) {
-      g.font = '500 80px Pass'; g.fillStyle = '#5a5a56'; g.fillText(label, pad, y);
+      g.font = '500 74px "DM Mono"'; g.fillStyle = '#4a4a46'; g.fillText(label, pad, y);
       g.font = '700 80px Pass'; g.fillStyle = '#121212';
       for (const l of lines) { g.fillText(l, pad + 385, y); y += 92; }
       y += 42;

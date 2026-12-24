@@ -1,3 +1,5 @@
+import { mountWall } from './wall.js';
+
 document.documentElement.classList.add('js'); // lets CSS hide the rows until they animate in
 const story = document.querySelector('.story');
 const welcome = document.querySelector('.welcome');
@@ -7,6 +9,8 @@ const forte = document.querySelector('.forte');
 const cue = document.querySelector('.cue');
 const pass = document.querySelector('.pass');
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+
+const setDay = mountWall(document.querySelector('.wall canvas'), reduceMotion.matches);
 
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const ease = (t) => 1 - Math.pow(1 - t, 3);
@@ -40,6 +44,7 @@ function render() {
   const forteTop = forte.getBoundingClientRect().top;
   const p = clamp(-rect.top / (rect.height - innerHeight));
   const stageH = innerHeight;
+  setDay?.(clamp(-rect.top / rect.height)); // morning at the top, late afternoon at the choices
 
   // Phase 1 (0 to 30% of the story): "Welcome." slims down and rises to the top.
   const t = ease(clamp(p / 0.3));
@@ -237,7 +242,7 @@ if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
 const tranquilRow = document.querySelector('.world--tranquil');
 const tranquilName = tranquilRow.querySelector('.world-name');
 const ripple = document.querySelector('#water feDisplacementMap');
-const RIPPLE_MAX = 12;
+const RIPPLE_MAX = 18;
 let rippleNow = 0, rippleTarget = 0, rippleFrame = 0;
 
 function stepRipple() {
