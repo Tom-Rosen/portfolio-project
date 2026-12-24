@@ -93,7 +93,7 @@ function render() {
   const enters = worlds.map((w) => innerHeight - w.offsetTop + section.offsetTop); // where toGo stands when each row enters the screen
   const p = clamp(-rect.top / (rect.height - innerHeight));
   const stageH = innerHeight;
-  const sunset = clamp((last - 0.25) / 0.6);
+  const sunset = clamp((last - 0.12) / 0.58);
   wall?.day(clamp(-rect.top / rect.height) + sunset); // 0 morning, 1 late afternoon at the choices, 2 moonlight
   root.classList.toggle('is-night', sunset > 0.5);
 
@@ -129,9 +129,8 @@ function render() {
   const f = ease(clamp((innerHeight - forteTop) / (innerHeight * 0.75)));
   forte.style.fontStretch = `${60 + 70 * f}%`;
 
-  // The email opens up the same way, once it is dark enough to read.
-  reach.style.opacity = wall ? clamp((last - 0.6) / 0.25) : 1;
-  reachEmail.style.setProperty('--open', `${55 + 35 * ease(clamp((last - 0.6) / 0.4))}%`);
+  // The email opens up the same way.
+  reachEmail.style.setProperty('--open', `${55 + 35 * ease(clamp((last - 0.35) / 0.6))}%`);
 
   // Rows roll in over a curve: tipped back as they enter, flat once the section fills the screen.
   worlds.forEach((w, i) => w.style.setProperty('--tip', clamp(toGo / Math.max(1, enters[i])).toFixed(4)));
