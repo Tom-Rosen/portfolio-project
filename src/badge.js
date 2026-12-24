@@ -181,11 +181,12 @@ export async function mountBadge(stage, pass) {
       for (const l of lines) { g.fillText(l, pad + 385, y); y += 92; }
       y += 42;
     }
-    let x = pad; g.font = '700 74px Pass';
-    for (const [t, color] of [['Games', '#121212'], ['Software', '#0d6b60'], ['Web', '#d6246e']]) {
-      const w = g.measureText(t).width + 100;
-      g.fillStyle = color; g.beginPath(); g.roundRect(x, 1915, w, 128, 64); g.fill();
-      g.fillStyle = '#fff'; g.fillText(t, x + 50, 2005); x += w + 24;
+    let x = pad; g.font = '700 70px Pass';
+    const tags = [...pass.querySelectorAll('.pass-tags li')].map((li) => li.textContent), colors = ['#121212', '#0d6b60', '#d6246e'];
+    for (const [i, t] of tags.entries()) {
+      const w = g.measureText(t).width + 80;
+      g.fillStyle = colors[i % 3]; g.beginPath(); g.roundRect(x, 1918, w, 122, 61); g.fill();
+      g.fillStyle = '#fff'; g.fillText(t, x + 40, 2004); x += w + 18;
     }
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy();
     return t;
