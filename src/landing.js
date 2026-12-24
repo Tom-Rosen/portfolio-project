@@ -10,7 +10,7 @@ const cue = document.querySelector('.cue');
 const pass = document.querySelector('.pass');
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
-const setDay = mountWall(document.querySelector('.wall canvas'), reduceMotion.matches);
+const wall = mountWall(document.querySelector('.wall canvas'), reduceMotion.matches);
 
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const ease = (t) => 1 - Math.pow(1 - t, 3);
@@ -36,6 +36,33 @@ function splitWords(el) {
 }
 
 const words = splitWords(intro);
+
+// "Welcome." turns toward the mouse, around its own middle.
+const tilt = { x: 0, y: 0, toX: 0, toY: 0, top: 0, scale: 1, amount: 1, frame: 0, last: 0 };
+function placeWelcome() {
+  const x = tilt.x * tilt.amount, y = tilt.y * tilt.amount;
+  welcome.style.transform = `translate3d(0, ${tilt.top}px, 0) scale(${tilt.scale})` + (x || y
+    ? ` translate(${50 + x * 2}%, ${50 - y * 6}%) perspective(125vw) rotateX(${y * 14}deg) rotateY(${x * 9}deg) rotateZ(${x * y * -1.5}deg) translate(-50%, -50%)` : '');
+}
+function stepTilt(ms) {
+  const k = 1 - Math.exp(-Math.min(ms - tilt.last, 50) / 160); tilt.last = ms;
+  tilt.x += (tilt.toX - tilt.x) * k; tilt.y += (tilt.toY - tilt.y) * k;
+  const done = Math.abs(tilt.toX - tilt.x) + Math.abs(tilt.toY - tilt.y) < 0.001;
+  if (done) { tilt.x = tilt.toX; tilt.y = tilt.toY; }
+  if (tilt.amount) placeWelcome();
+  tilt.frame = done ? 0 : requestAnimationFrame(stepTilt);
+}
+// Mouse position from the middle of the window, -1 to 1, y up
+function look(x, y) {
+  tilt.toX = x; tilt.toY = y;
+  wall?.look(x, y);
+  if (!tilt.frame) { tilt.last = performance.now(); tilt.frame = requestAnimationFrame(stepTilt); }
+}
+if (!reduceMotion.matches) {
+  addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') look(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2); }, { passive: true });
+  document.documentElement.addEventListener('pointerleave', () => look(0, 0));
+}
+
 let badge = null; // the 3D badge, once it has loaded
 
 function render() {
@@ -44,7 +71,7 @@ function render() {
   const forteTop = forte.getBoundingClientRect().top;
   const p = clamp(-rect.top / (rect.height - innerHeight));
   const stageH = innerHeight;
-  setDay?.(clamp(-rect.top / rect.height)); // morning at the top, late afternoon at the choices
+  wall?.day(clamp(-rect.top / rect.height)); // morning at the top, late afternoon at the choices
 
   // Phase 1 (0 to 30% of the story): "Welcome." slims down and rises to the top.
   const t = ease(clamp(p / 0.3));
@@ -52,7 +79,8 @@ function render() {
   const targetH = Math.max(44, innerWidth * 0.045);
   const s = 1 - (1 - Math.min(1, targetH / h)) * t;
   const y = ((stageH - h) / 2) * (1 - t) + stageH * 0.13 * t;
-  welcome.style.transform = `translate3d(0, ${y}px, 0) scale(${s})`;
+  Object.assign(tilt, { top: y, scale: s, amount: 1 - t }); // the tilt fades out as the word leaves the first screen
+  placeWelcome();
   const from = innerWidth <= 640 ? 110 : 150; // narrow screens start taller, less wide
   welcome.style.fontStretch = `${from - (from - 100) * t}%`;
 

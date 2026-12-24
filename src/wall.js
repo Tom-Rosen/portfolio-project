@@ -5,7 +5,7 @@ in vec2 p; void main() { gl_Position = vec4(p, 0.0, 1.0); }`;
 
 const fragment = `#version 300 es
 precision highp float;
-uniform vec2 size; uniform float time, day; uniform sampler2D leaves;
+uniform vec2 size, look; uniform float time, day; uniform sampler2D leaves;
 out vec4 color;
 
 // Blurred lookup: r = leaves close to the wall, g = leaves further away
@@ -33,16 +33,18 @@ void main() {
   // The sun sinks as you scroll: the window slides across the wall and leans over
   float lean = mix(0.30, 0.52, day);
   vec2 w = vec2(at.x - wide * 0.5 + (at.y - 0.5) * mix(0.34, 0.20, day), at.y + (at.x - wide * 0.5) * lean);
+  // The light follows the mouse. Leaves further from the wall slide further, like real shadows when the sun moves.
+  vec2 follow = look * vec2(0.30, 0.12) * mix(1.0, 0.4, day); // calmer once there is text to read
   float soft = mix(0.022, 0.034, day) + 0.02 * (1.0 - at.y);
-  float light = window(w + vec2(mix(0.22, 0.42, day), mix(0.30, 0.46, day)), soft)
-              + window(w + vec2(mix(1.42, 1.62, day), mix(0.30, 0.46, day)), soft * 1.2)
-              + window(w + vec2(mix(-0.98, -0.78, day), mix(0.30, 0.46, day)), soft * 1.2);
+  float light = window(w + vec2(mix(0.22, 0.42, day), mix(0.30, 0.46, day)) - follow, soft)
+              + window(w + vec2(mix(1.42, 1.62, day), mix(0.30, 0.46, day)) - follow, soft * 1.2)
+              + window(w + vec2(mix(-0.98, -0.78, day), mix(0.30, 0.46, day)) - follow, soft * 1.2);
 
   // A breeze: slow, never repeating, stronger at the tips
   float gust = sin(time * 0.31) * 0.6 + sin(time * 0.47 + 1.7) * 0.4;
   vec2 sway = vec2(gust + 0.35 * sin(time * 0.9 + at.y * 5.0), 0.5 * sin(time * 0.62 + at.x * 4.0)) * 0.012;
-  float near = leaf(w * 0.62 + sway + vec2(0.0, day * 0.10), 2.6, 0);
-  float far = leaf(w * 0.50 - sway * 0.7 + vec2(0.37, day * 0.05), 4.6, 1);
+  float near = leaf((w - follow * 1.25) * 0.62 + sway + vec2(0.0, day * 0.10), 2.6, 0);
+  float far = leaf((w - follow * 1.9) * 0.50 - sway * 0.7 + vec2(0.37, day * 0.05), 4.6, 1);
   light *= (1.0 - 0.88 * near) * (1.0 - 0.62 * far);
 
   vec3 shade = mix(vec3(0.855, 0.878, 0.890), vec3(0.890, 0.808, 0.745), day);
@@ -80,7 +82,7 @@ function drawLeaves() {
   return c;
 }
 
-// Returns a function that sets the time of day (0 = morning, 1 = late afternoon), or null without WebGL (the CSS gradient stays).
+// Returns { day(v): 0 = morning, 1 = late afternoon; look(x, y): where the mouse is, -1 to 1, y up }, or null without WebGL (the CSS gradient stays).
 export function mountWall(canvas, still) {
   const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'low-power' });
   if (!gl) return null;
@@ -89,7 +91,7 @@ export function mountWall(canvas, still) {
     const s = gl.createShader(type); gl.shaderSource(s, source); gl.compileShader(s); gl.attachShader(program, s);
   }
   gl.linkProgram(program);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) { console.warn('Wall unavailable', gl.getProgramInfoLog(program)); return null; }
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) { canvas.hidden = true; console.warn('Wall unavailable', gl.getProgramInfoLog(program)); return null; }
   gl.useProgram(program);
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
@@ -99,11 +101,12 @@ export function mountWall(canvas, still) {
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, drawLeaves());
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
   gl.generateMipmap(gl.TEXTURE_2D);
-  const [size, time, day] = ['size', 'time', 'day'].map((n) => gl.getUniformLocation(program, n));
+  const [size, time, day, look] = ['size', 'time', 'day', 'look'].map((n) => gl.getUniformLocation(program, n));
 
   let now = still ? 0.45 : 0, goal = now, last = -1e9, lost = false;
+  const eye = { x: 0, y: 0, toX: 0, toY: 0 };
   const draw = (ms) => {
-    gl.uniform2f(size, canvas.width, canvas.height); gl.uniform1f(time, ms / 1000); gl.uniform1f(day, now);
+    gl.uniform2f(size, canvas.width, canvas.height); gl.uniform1f(time, ms / 1000); gl.uniform1f(day, now); gl.uniform2f(look, eye.x, eye.y);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   };
   new ResizeObserver(() => {
@@ -117,11 +120,13 @@ export function mountWall(canvas, still) {
   const loop = (ms) => {
     if (lost) return;
     requestAnimationFrame(loop);
-    const moving = Math.abs(goal - now) > 0.0005;
+    const moving = Math.abs(goal - now) + Math.abs(eye.toX - eye.x) + Math.abs(eye.toY - eye.y) > 0.001;
     if (!moving && ms - last < 30) return; // the breeze is slow: 30 frames a second is plenty
-    now += (goal - now) * (1 - Math.exp(-Math.min(ms - last, 100) / 120)); last = ms;
+    const dt = Math.min(ms - last, 100), slow = 1 - Math.exp(-dt / 320); last = ms;
+    now += (goal - now) * (1 - Math.exp(-dt / 120));
+    eye.x += (eye.toX - eye.x) * slow; eye.y += (eye.toY - eye.y) * slow;
     draw(ms);
   };
   if (!still) requestAnimationFrame(loop);
-  return (v) => { if (!still) goal = v; };
+  return still ? null : { day: (v) => { goal = v; }, look: (x, y) => { eye.toX = x; eye.toY = y; } };
 }
