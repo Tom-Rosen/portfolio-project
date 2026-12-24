@@ -200,6 +200,17 @@ a:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
   padding-top: 64px; /* clears the fixed top bar */
 }
 
+/* Divider lines: they bow with scroll speed (--bow, set by landing.js) and spring back straight */
+@property --wipe { syntax: "<number>"; inherits: false; initial-value: 1; }
+.worlds { --bow: 0px; }
+.forte, .world { position: relative; }
+.forte::after, .world::after {
+  content: ""; position: absolute; inset: auto 0 -40px; height: 80px; pointer-events: none;
+  background: var(--ink);
+  clip-path: polygon(0% calc(38px + var(--bow) * 0), 12.5% calc(38px + var(--bow) * 0.4375), 25% calc(38px + var(--bow) * 0.75), 37.5% calc(38px + var(--bow) * 0.9375), 50% calc(38px + var(--bow) * 1), 62.5% calc(38px + var(--bow) * 0.9375), 75% calc(38px + var(--bow) * 0.75), 87.5% calc(38px + var(--bow) * 0.4375), 100% calc(38px + var(--bow) * 0),
+    100% calc(40px + var(--bow) * 0), 87.5% calc(40px + var(--bow) * 0.4375), 75% calc(40px + var(--bow) * 0.75), 62.5% calc(40px + var(--bow) * 0.9375), 50% calc(40px + var(--bow) * 1), 37.5% calc(40px + var(--bow) * 0.9375), 25% calc(40px + var(--bow) * 0.75), 12.5% calc(40px + var(--bow) * 0.4375), 0% calc(40px + var(--bow) * 0));
+}
+
 .forte {
   padding: 0 var(--pad) clamp(14px, 1.6vw, 26px);
   font-size: min(5.7vw, max(4.6vw, 28px), 6.5svh); /* 5.7vw: widest that still fits a phone when fully stretched */
@@ -208,18 +219,23 @@ a:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
   font-stretch: 60%;
   letter-spacing: -0.04em;
   white-space: nowrap;
-  border-bottom: 2px solid var(--ink);
 }
 
 .world {
   --c: var(--ink);
-  position: relative; isolation: isolate;
+  isolation: isolate;
+  text-decoration: none;
+  overflow: hidden; /* older browsers */
+  overflow: clip visible; /* the bowed edges reach past the row */
+  perspective: 1100px;
+  transition: opacity 0.9s var(--ease-out), transform 0.9s var(--ease-out), color 0.45s var(--ease-out);
+}
+/* The face tips up into place as the row rolls in (--tip, set by landing.js) */
+.world-face {
+  height: 100%;
   display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; align-content: center; gap: 8px 32px;
   padding: clamp(8px, 2svh, 32px) var(--pad);
-  border-bottom: 2px solid var(--ink);
-  text-decoration: none;
-  overflow: hidden;
-  transition: opacity 0.9s var(--ease-out), transform 0.9s var(--ease-out), color 0.45s var(--ease-out);
+  transform: rotateX(calc(var(--tip, 0) * -62deg)); transform-origin: 50% 0; /* hinged at its top line, the rest folds away */
 }
 /* Rows start hidden only when the script is running, so a failed script never hides the choices */
 .js .world:not(.is-in) { opacity: 0; transform: translateY(40px); }
@@ -229,10 +245,11 @@ a:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
 
 /* Color flood wipes up from the bottom edge */
 .world::before {
-  content: ""; position: absolute; inset: 0; z-index: -1;
+  content: ""; position: absolute; inset: -40px 0; z-index: -1; pointer-events: none;
   background: var(--c);
-  clip-path: inset(100% 0 0 0);
-  transition: clip-path 0.55s var(--ease-out);
+  clip-path: polygon(0% calc(40px + (100% - 80px) * var(--wipe) + var(--bow) * 0), 12.5% calc(40px + (100% - 80px) * var(--wipe) + var(--bow) * 0.4375), 25% calc(40px + (100% - 80px) * var(--wipe) + var(--bow) * 0.75), 37.5% calc(40px + (100% - 80px) * var(--wipe) + var(--bow) * 0.9375), 50% calc(40px + (100% - 80px) * var(--wipe) + var(--bow) * 1), 62.5% calc(40px + (100% - 80px) * var(--wipe) + var(--bow) * 0.9375), 75% calc(40px + (100% - 80px) * var(--wipe) + var(--bow) * 0.75), 87.5% calc(40px + (100% - 80px) * var(--wipe) + var(--bow) * 0.4375), 100% calc(40px + (100% - 80px) * var(--wipe) + var(--bow) * 0),
+    100% calc(100% - 40px + var(--bow) * 0), 87.5% calc(100% - 40px + var(--bow) * 0.4375), 75% calc(100% - 40px + var(--bow) * 0.75), 62.5% calc(100% - 40px + var(--bow) * 0.9375), 50% calc(100% - 40px + var(--bow) * 1), 37.5% calc(100% - 40px + var(--bow) * 0.9375), 25% calc(100% - 40px + var(--bow) * 0.75), 12.5% calc(100% - 40px + var(--bow) * 0.4375), 0% calc(100% - 40px + var(--bow) * 0));
+  transition: --wipe 0.55s var(--ease-out);
 }
 
 .world-name {
@@ -257,7 +274,7 @@ a:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
 }
 
 .world:is(:hover, :focus-visible, .is-active) { color: #fff; }
-.world:is(:hover, :focus-visible, .is-active)::before { clip-path: inset(0 0 0 0); }
+.world:is(:hover, :focus-visible, .is-active)::before { --wipe: 0; }
 .world:is(:hover, :focus-visible, .is-active) .world-name { font-stretch: 135%; }
 .world:is(:hover, :focus-visible, .is-active) .world-note { color: #fff; }
 .world:is(:hover, :focus-visible, .is-active) .world-preview { opacity: 1; transform: none; }
@@ -404,7 +421,7 @@ a:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
 @media (max-width: 640px) {
   .story { height: 240vh; }
   .intro { top: 34svh; font-size: max(26px, min(8.4vw, 4.6svh)); }
-  .world { gap: 8px 16px; }
+  .world-face { gap: 8px 16px; }
   .welcome { font-size: 15vw; font-stretch: 110%; }
 }
 

@@ -6,6 +6,7 @@ const welcome = document.querySelector('.welcome');
 const intro = document.querySelector('[data-reveal]');
 const worlds = [...document.querySelectorAll('.world')];
 const forte = document.querySelector('.forte');
+const section = document.querySelector('.worlds');
 const cue = document.querySelector('.cue');
 const pass = document.querySelector('.pass');
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -63,12 +64,28 @@ if (!reduceMotion.matches) {
   document.documentElement.addEventListener('pointerleave', () => look(0, 0));
 }
 
+// The lines between the rows lag behind the scroll like loose string, then spring back.
+const bow = { at: 0, speed: 0, scroll: 0, y: 0, last: 0, frame: 0 };
+function stepBow(ms) {
+  const dt = clamp((ms - bow.last) / 1000, 0.001, 0.034), down = clamp(innerWidth * 0.028, 14, 38), up = clamp(innerWidth * 0.011, 9, 18); // less room upward: the heading sits right above a line
+  bow.scroll += ((scrollY - bow.y) / dt - bow.scroll) * (1 - Math.exp(-dt / 0.06)); // px per second, smoothed
+  bow.y = scrollY; bow.last = ms;
+  bow.speed += ((clamp(bow.scroll * 0.018, -up, down) - bow.at) * 190 - bow.speed * 11) * dt;
+  bow.at = clamp(bow.at + bow.speed * dt, -up, 40);
+  const done = Math.abs(bow.at) + Math.abs(bow.speed) / 20 + Math.abs(bow.scroll) / 100 < 0.15;
+  if (done) bow.at = bow.speed = bow.scroll = 0;
+  section.style.setProperty('--bow', `${bow.at.toFixed(2)}px`);
+  bow.frame = done ? 0 : requestAnimationFrame(stepBow);
+}
+
 let badge = null; // the 3D badge, once it has loaded
 
 function render() {
   // Measure everything before changing any styles, so the browser lays out the page once per frame.
   const rect = story.getBoundingClientRect();
   const forteTop = forte.getBoundingClientRect().top;
+  const toGo = section.getBoundingClientRect().top; // how far the choices still have to travel
+  const enters = worlds.map((w) => innerHeight - w.offsetTop + section.offsetTop); // where toGo stands when each row enters the screen
   const p = clamp(-rect.top / (rect.height - innerHeight));
   const stageH = innerHeight;
   wall?.day(clamp(-rect.top / rect.height)); // morning at the top, late afternoon at the choices
@@ -104,6 +121,10 @@ function render() {
   // "Choose your forte." stretches open as it rises into view.
   const f = ease(clamp((innerHeight - forteTop) / (innerHeight * 0.75)));
   forte.style.fontStretch = `${60 + 70 * f}%`;
+
+  // Rows roll in over a curve: tipped back as they enter, flat once the section fills the screen.
+  worlds.forEach((w, i) => w.style.setProperty('--tip', clamp(toGo / Math.max(1, enters[i])).toFixed(4)));
+  if (toGo < innerHeight && !bow.frame) { bow.y = scrollY; bow.last = performance.now(); bow.frame = requestAnimationFrame(stepBow); }
 }
 
 // 3D badge: download right away, but build it only once the browser is idle, so "Welcome." stays smooth.
