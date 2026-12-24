@@ -1,4 +1,6 @@
 import { mountWall } from './wall.js';
+import { mountWake } from './wake.js';
+import { mountGrooves } from './grooves.js';
 
 document.documentElement.classList.add('js'); // lets CSS hide the rows until they animate in
 const story = document.querySelector('.story');
@@ -12,10 +14,13 @@ const reachEmail = reach.querySelector('.email');
 const cue = document.querySelector('.cue');
 const pass = document.querySelector('.pass');
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+reduceMotion.addEventListener('change', () => location.reload()); // everything below is set up for one or the other
 
 const root = document.documentElement;
 const wall = mountWall(document.querySelector('.wall canvas'), reduceMotion.matches, () => root.classList.remove('has-night'));
 root.classList.toggle('has-night', !!wall);
+const tranquilRow = document.querySelector('.world--tranquil'), groovyRow = document.querySelector('.world--groovy');
+const effects = reduceMotion.matches ? {} : { tranquil: mountWake(tranquilRow), groovy: mountGrooves(groovyRow) }; // moving art under the rows
 
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const ease = (t) => 1 - Math.pow(1 - t, 3);
@@ -111,12 +116,12 @@ function render() {
   cue.style.opacity = 1 - clamp(p / 0.06);
 
   // The pass drops in once "Welcome." is out of its way.
-  const drop = ease(clamp((p - 0.2) / 0.16));
+  const drop = ease(clamp((p - 0.1) / 0.16));
   pass.style.setProperty('--in', drop);
   badge?.place(drop);
 
   // Phase 2 (30% to 92%): the intro lights up word by word.
-  intro.style.opacity = clamp((p - 0.16) / 0.1);
+  intro.style.opacity = clamp((p - 0.08) / 0.1);
   const start = 0.3, end = 0.92, span = (end - start) / words.length;
   words.forEach((w, i) => {
     const k = ease(clamp((p - (start + i * span)) / (span * 3)));
@@ -136,6 +141,24 @@ function render() {
   worlds.forEach((w, i) => w.style.setProperty('--tip', clamp(toGo / Math.max(1, enters[i])).toFixed(4)));
   if (toGo < innerHeight && !bow.frame) { bow.y = scrollY; bow.last = performance.now(); bow.frame = requestAnimationFrame(stepBow); }
 }
+
+// Scroll bar on the right: appears while scrolling, fades once the page rests. Dragging it works like the native one it replaces.
+const progress = document.querySelector('.progress');
+let progressRest = 0;
+addEventListener('scroll', () => {
+  progress.style.setProperty('--at', clamp(scrollY / (root.scrollHeight - innerHeight)));
+  progress.classList.add('is-on');
+  clearTimeout(progressRest);
+  progressRest = setTimeout(() => progress.classList.remove('is-on'), 700);
+}, { passive: true });
+const dragProgress = (e) => {
+  if (!(e.buttons & 1)) return;
+  const r = progress.getBoundingClientRect();
+  // the thumb is 10% of the track, so its middle travels from 5% to 95%
+  scrollTo({ top: clamp(((e.clientY - r.top) / r.height - 0.05) / 0.9) * (root.scrollHeight - innerHeight), behavior: 'instant' });
+};
+progress.addEventListener('pointerdown', (e) => { e.preventDefault(); progress.setPointerCapture(e.pointerId); dragProgress(e); });
+progress.addEventListener('pointermove', dragProgress);
 
 // 3D badge: download right away, but build it only once the browser is idle, so "Welcome." stays smooth.
 // Upright phones, reduced motion, data saver and devices without WebGL keep the drawn badge.
@@ -191,6 +214,7 @@ if (matchMedia('(hover: none)').matches) {
 // Email links: with a mouse, a click copies the address (and only that); on touch the mail app opens as usual.
 const status = document.querySelector('[role="status"]');
 const finePointer = matchMedia('(pointer: fine)');
+if (finePointer.matches) document.querySelector('.bar-email').textContent = 'Copy email'; // say what the click does
 for (const link of document.querySelectorAll('a[href^="mailto:"]')) {
   link.addEventListener('click', async (e) => {
     if (!finePointer.matches) return;
@@ -247,6 +271,7 @@ if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
     pos.x += (target.x - pos.x) * glide;
     pos.y += (target.y - pos.y) * glide;
     cursor.style.transform = `translate3d(${pos.x}px, ${pos.y}px, 0) translateY(-50%)`;
+    effects[cursor.dataset.world]?.move(pos.x, pos.y); // the drawn cursor makes the waves, not the faster mouse behind it
     frame = Math.abs(target.x - pos.x) + Math.abs(target.y - pos.y) > 0.1 ? requestAnimationFrame(tick) : 0;
   };
 
@@ -290,6 +315,7 @@ if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
     });
     row.addEventListener('pointerleave', () => {
       delete cursor.dataset.world;
+      effects[world]?.lift();
       preview = null;
       cursor.classList.remove('has-label');
     });
@@ -298,7 +324,6 @@ if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
 
 // Tranquil "under water": ease the ripple strength in on hover and back out on leave,
 // then drop the filter entirely so the text is crisp at rest.
-const tranquilRow = document.querySelector('.world--tranquil');
 const tranquilName = tranquilRow.querySelector('.world-name');
 const ripple = document.querySelector('#water feDisplacementMap');
 const RIPPLE_MAX = 18;
@@ -316,11 +341,17 @@ function setWater(on) {
   rippleTarget = on ? RIPPLE_MAX : 0;
   if (!rippleFrame) rippleFrame = requestAnimationFrame(stepRipple);
 }
-// Follow the row's active state however it's triggered (mouse, keyboard focus, or the phone scroll highlight).
-const wet = { hover: false, focus: false };
-const syncWater = () => setWater(wet.hover || wet.focus || tranquilRow.classList.contains('is-active'));
-tranquilRow.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') { wet.hover = true; syncWater(); } });
-tranquilRow.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') { wet.hover = false; syncWater(); } });
-tranquilRow.addEventListener('focus', () => { wet.focus = tranquilRow.matches(':focus-visible'); syncWater(); });
-tranquilRow.addEventListener('blur', () => { wet.focus = false; syncWater(); });
-new MutationObserver(syncWater).observe(tranquilRow, { attributes: true, attributeFilter: ['class'] });
+// Follow a row's active state however it's triggered: mouse, or "alone" (keyboard focus, or the phone scroll highlight).
+function watchRow(row, change) {
+  let hover = false, focus = false, seen = false;
+  const sync = () => { const alone = seen && !hover && (focus || row.classList.contains('is-active')); change(hover || alone, alone); };
+  const point = (on) => (e) => { if (e.pointerType === 'mouse') { hover = on; sync(); } };
+  row.addEventListener('pointerenter', point(true));
+  row.addEventListener('pointerleave', point(false));
+  row.addEventListener('focus', () => { focus = row.matches(':focus-visible'); sync(); });
+  row.addEventListener('blur', () => { focus = false; sync(); });
+  new IntersectionObserver(([e]) => { seen = e.isIntersecting; sync(); }).observe(row); // a focused row can be scrolled away
+  new MutationObserver(sync).observe(row, { attributes: true, attributeFilter: ['class'] });
+}
+watchRow(tranquilRow, (on, alone) => { setWater(on); effects.tranquil?.drift(alone); }); // no mouse to make waves: the water stirs itself
+watchRow(groovyRow, (on, alone) => effects.groovy?.play(on, alone));

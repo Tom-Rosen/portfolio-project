@@ -1,4 +1,4 @@
-// Run with: node --test src/
+// Run with: npm test
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createLanyard } from './badge-physics.js';

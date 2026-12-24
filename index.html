@@ -6,6 +6,16 @@
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <title>Tom Rosen</title>
   <meta name="description" content="Tom Rosen makes games, software and interactive things for the web. Pick how you'd like to look around.">
+  <!-- Link previews. They need full addresses: update these when the domain changes. -->
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://tom-rosen-portfolio.vercel.app/">
+  <meta property="og:title" content="Tom Rosen">
+  <meta property="og:description" content="Games, software and interactive things for the web.">
+  <meta property="og:image" content="https://tom-rosen-portfolio.vercel.app/share.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="The word Welcome in heavy black type on a sunlit wall with leaf shadows">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="preload" href="/fonts/anybody-var-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/fonts/dm-mono-500-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/src/landing.css">
@@ -15,9 +25,11 @@
   <div class="wall" aria-hidden="true"><canvas></canvas></div>
 
   <header class="bar">
-    <a class="bar-name" href="/">Tom Rosen</a>
-    <nav class="bar-contact" aria-label="Quick links">
+    <div class="bar-links">
+      <a href="/">Tom Rosen</a>
       <a class="bar-skip" href="#worlds" aria-label="Skip to the choice">Skip<span class="skip-more"> to the choice</span></a>
+    </div>
+    <nav class="bar-links" aria-label="Quick links">
       <a href="https://github.com/Tom-Rosen">GitHub</a>
       <a class="bar-email" href="mailto:tomrosen8@outlook.com">Email</a>
     </nav>
@@ -87,14 +99,14 @@
       <a class="world world--tranquil" href="/tranquil/">
         <span class="world-face">
           <span class="world-name">Tranquil</span>
-          <span class="world-note">A koi pond. Click a lily pad.</span>
+          <span class="world-note">A koi pond. Pick a lily pad. <span class="world-soon">Soon</span></span>
           <span class="world-preview" aria-hidden="true"><i></i><i></i><i></i></span>
         </span>
       </a>
       <a class="world world--groovy" href="/groovy/">
         <span class="world-face">
           <span class="world-name">Groovy</span>
-          <span class="world-note">A crate of records. Spin it.</span>
+          <span class="world-note">A crate of records. Spin it. <span class="world-soon">Soon</span></span>
           <span class="world-preview" aria-hidden="true">
             <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="#111"/><circle cx="50" cy="50" r="40" fill="none" stroke="#2a2a2a" stroke-width="1.5"/><circle cx="50" cy="50" r="32" fill="none" stroke="#2a2a2a" stroke-width="1.5"/><circle cx="50" cy="50" r="17" fill="#ffd23f"/><circle cx="58" cy="44" r="3" fill="#d6246e"/><circle cx="50" cy="50" r="2.5" fill="#111"/></svg>
           </span>
@@ -112,6 +124,8 @@
       <feDisplacementMap in="SourceGraphic" scale="0"/>
     </filter>
   </svg>
+
+  <div class="progress" aria-hidden="true"></div>
 
   <div class="cursor" aria-hidden="true">
     <span class="cursor-shape"><i></i></span>
