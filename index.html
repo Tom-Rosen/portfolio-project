@@ -26,6 +26,49 @@
         <h1 class="welcome">Welcome.<span class="sr-only"> I’m Tom Rosen.</span></h1>
         <p class="cue" aria-hidden="true">Scroll</p>
         <p class="intro" data-reveal>I’m Tom Rosen. I make games, software and interactive things for the web. I had a few ideas for how to show them to you.<br> I couldn’t pick just one… so here are three.</p>
+        <aside class="pass" aria-label="About Tom">
+          <div class="pass-card">
+            <div class="pass-paper">
+              <p class="pass-name">Tom <br>Rosen</p>
+              <dl class="pass-facts">
+                <div><dt>Now</dt><dd>Software Engineer, Enterprise Mobility</dd></div>
+                <div><dt>Studied</dt><dd>CS and Game Design, <span class="pass-keep">UW–Madison</span></dd></div>
+                <div><dt>Based in</dt><dd>Chicago, IL</dd></div>
+              </dl>
+              <ul class="pass-tags" role="list" aria-label="Tags">
+                <li>Games</li><li>Software</li><li>Web</li>
+              </ul>
+            </div>
+          </div>
+          <!-- Strap and clasp. 100 units = the pass width; the straps run far above the box so they always leave the screen. -->
+          <svg class="pass-rig" viewBox="0 0 100 100" aria-hidden="true">
+            <defs>
+              <linearGradient id="metal" gradientUnits="userSpaceOnUse" x1="44" y1="0" x2="56" y2="0">
+                <stop offset="0" stop-color="#77777b"/><stop offset=".18" stop-color="#f6f6f7"/><stop offset=".38" stop-color="#a3a3a8"/><stop offset=".55" stop-color="#ececee"/><stop offset=".78" stop-color="#7c7c81"/><stop offset="1" stop-color="#d5d5d8"/>
+              </linearGradient>
+              <linearGradient id="fold" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#000" stop-opacity=".55"/><stop offset=".45" stop-color="#000" stop-opacity="0"/>
+              </linearGradient>
+              <path id="strap-l" d="M51.4 75-81.4-257"/>
+              <path id="strap-r" d="M48.6 75 181.4-257"/>
+              <clipPath id="join"><path d="M-300-300h700V71.6h-700z"/></clipPath>
+              <path id="clasp" fill-rule="evenodd" d="M48.3 86.5C48.1 90 45 91.6 45 95.6a5 5 0 0 0 10 0C55 91.6 51.9 90 51.7 86.5ZM50 92.2c1.3 0 3.1 1.6 3.1 3.5a3.1 3.1 0 0 1-6.2 0c0-1.9 1.8-3.5 3.1-3.5Z"/>
+            </defs>
+            <g class="rig-shadow">
+              <use href="#strap-l"/><use href="#strap-r"/><path d="M50 66v12"/>
+              <use href="#clasp" class="rig-shadow-clasp"/>
+            </g>
+            <g class="rig-strap" clip-path="url(#join)"><use href="#strap-l"/><use href="#strap-l" class="weave"/></g>
+            <g class="rig-strap" clip-path="url(#join)"><use href="#strap-r"/><use href="#strap-r" class="weave"/></g>
+            <g class="rig-ring"><path class="edge" d="M46 75.5h8v4.2a4 4 0 0 1-8 0z"/><path class="shine" d="M46 75.5h8v4.2a4 4 0 0 1-8 0z"/></g>
+            <g class="rig-strap"><path d="M50 65.5v11.5"/><path class="weave" d="M50 65.5v11.5"/></g>
+            <rect x="47" y="67" width="6" height="7" fill="url(#fold)"/>
+            <g class="rig-metal">
+              <rect x="48" y="83" width="4" height="2.2" rx=".7"/><rect x="48.6" y="85" width="2.8" height="2" rx=".4"/>
+              <use href="#clasp"/><path d="M55 92.6l1.7-1.1.6 1-1.9 1.5z"/>
+            </g>
+          </svg>
+        </aside>
       </div>
     </section>
 
