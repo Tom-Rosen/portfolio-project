@@ -7,11 +7,15 @@ const intro = document.querySelector('[data-reveal]');
 const worlds = [...document.querySelectorAll('.world')];
 const forte = document.querySelector('.forte');
 const section = document.querySelector('.worlds');
+const reach = document.querySelector('.reach');
+const reachEmail = reach.querySelector('.email');
 const cue = document.querySelector('.cue');
 const pass = document.querySelector('.pass');
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
-const wall = mountWall(document.querySelector('.wall canvas'), reduceMotion.matches);
+const root = document.documentElement;
+const wall = mountWall(document.querySelector('.wall canvas'), reduceMotion.matches, () => root.classList.remove('has-night'));
+root.classList.toggle('has-night', !!wall);
 
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const ease = (t) => 1 - Math.pow(1 - t, 3);
@@ -85,10 +89,13 @@ function render() {
   const rect = story.getBoundingClientRect();
   const forteTop = forte.getBoundingClientRect().top;
   const toGo = section.getBoundingClientRect().top; // how far the choices still have to travel
+  const last = clamp(1 - reach.getBoundingClientRect().top / innerHeight); // 0 to 1 as the last screen rises
   const enters = worlds.map((w) => innerHeight - w.offsetTop + section.offsetTop); // where toGo stands when each row enters the screen
   const p = clamp(-rect.top / (rect.height - innerHeight));
   const stageH = innerHeight;
-  wall?.day(clamp(-rect.top / rect.height)); // morning at the top, late afternoon at the choices
+  const sunset = clamp((last - 0.25) / 0.6);
+  wall?.day(clamp(-rect.top / rect.height) + sunset); // 0 morning, 1 late afternoon at the choices, 2 moonlight
+  root.classList.toggle('is-night', sunset > 0.5);
 
   // Phase 1 (0 to 30% of the story): "Welcome." slims down and rises to the top.
   const t = ease(clamp(p / 0.3));
@@ -121,6 +128,10 @@ function render() {
   // "Choose your forte." stretches open as it rises into view.
   const f = ease(clamp((innerHeight - forteTop) / (innerHeight * 0.75)));
   forte.style.fontStretch = `${60 + 70 * f}%`;
+
+  // The email opens up the same way, once it is dark enough to read.
+  reach.style.opacity = wall ? clamp((last - 0.6) / 0.25) : 1;
+  reachEmail.style.setProperty('--open', `${55 + 35 * ease(clamp((last - 0.6) / 0.4))}%`);
 
   // Rows roll in over a curve: tipped back as they enter, flat once the section fills the screen.
   worlds.forEach((w, i) => w.style.setProperty('--tip', clamp(toGo / Math.max(1, enters[i])).toFixed(4)));

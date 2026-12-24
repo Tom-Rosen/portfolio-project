@@ -29,29 +29,32 @@ float window(vec2 w, float soft) {
 void main() {
   vec2 at = gl_FragCoord.xy / size.y; // height = 1, y up
   float wide = size.x / size.y;
+  float sunset = clamp(day - 1.0, 0.0, 1.0), night = smoothstep(0.35, 1.0, sunset), noon = min(day, 1.0);
 
   // The sun sinks as you scroll: the window slides across the wall and leans over
-  float lean = mix(0.30, 0.52, day);
-  vec2 w = vec2(at.x - wide * 0.5 + (at.y - 0.5) * mix(0.34, 0.20, day), at.y + (at.x - wide * 0.5) * lean);
+  float lean = mix(0.30, 0.52, noon);
+  vec2 w = vec2(at.x - wide * 0.5 + (at.y - 0.5) * mix(0.34, 0.20, noon), at.y + (at.x - wide * 0.5) * lean);
   // The light follows the mouse. Leaves further from the wall slide further, like real shadows when the sun moves.
-  vec2 follow = look * vec2(0.30, 0.12) * mix(1.0, 0.4, day); // calmer once there is text to read
-  float soft = mix(0.022, 0.034, day) + 0.02 * (1.0 - at.y);
-  float light = window(w + vec2(mix(0.22, 0.42, day), mix(0.30, 0.46, day)) - follow, soft)
-              + window(w + vec2(mix(1.42, 1.62, day), mix(0.30, 0.46, day)) - follow, soft * 1.2)
-              + window(w + vec2(mix(-0.98, -0.78, day), mix(0.30, 0.46, day)) - follow, soft * 1.2);
+  vec2 follow = look * vec2(0.30, 0.12) * mix(1.0, mix(0.4, 0.8, night), noon); // calmer once there is text to read
+  float soft = mix(0.022, 0.034, noon) + 0.02 * (1.0 - at.y);
+  vec2 slide = vec2(mix(0.22, 0.42, noon) + 0.09 * night, mix(0.30, 0.46, noon) - 0.21 * night) - follow; // moonlight pools in the middle
+  float light = window(w + slide, soft)
+              + (window(w + slide + vec2(1.2, 0.0), soft * 1.2) + window(w + slide - vec2(1.2, 0.0), soft * 1.2)) * (1.0 - 0.6 * night);
 
   // A breeze: slow, never repeating, stronger at the tips
   float gust = sin(time * 0.31) * 0.6 + sin(time * 0.47 + 1.7) * 0.4;
   vec2 sway = vec2(gust + 0.35 * sin(time * 0.9 + at.y * 5.0), 0.5 * sin(time * 0.62 + at.x * 4.0)) * 0.012;
-  float near = leaf((w - follow * 1.25) * 0.62 + sway + vec2(0.0, day * 0.10), 2.6, 0);
-  float far = leaf((w - follow * 1.9) * 0.50 - sway * 0.7 + vec2(0.37, day * 0.05), 4.6, 1);
+  float near = leaf((w - follow * 1.25) * 0.62 + sway + vec2(0.0, noon * 0.10), 2.6, 0);
+  float far = leaf((w - follow * 1.9) * 0.50 - sway * 0.7 + vec2(0.37, noon * 0.05), 4.6, 1);
   light *= (1.0 - 0.88 * near) * (1.0 - 0.62 * far);
 
-  vec3 shade = mix(vec3(0.855, 0.878, 0.890), vec3(0.890, 0.808, 0.745), day);
-  vec3 sun = mix(vec3(0.988, 0.972, 0.918), vec3(1.0, 0.898, 0.722), day);
+  vec3 shade = mix(vec3(0.855, 0.878, 0.890), vec3(0.890, 0.808, 0.745), noon);
+  vec3 sun = mix(vec3(0.988, 0.972, 0.918), vec3(1.0, 0.898, 0.722), noon);
+  shade = mix(mix(shade, vec3(0.53, 0.36, 0.40), smoothstep(0.0, 0.5, sunset)), vec3(0.052, 0.074, 0.130), night);
+  sun = mix(mix(sun, vec3(0.93, 0.56, 0.37), smoothstep(0.0, 0.5, sunset)), vec3(0.255, 0.345, 0.500), night);
   shade *= 1.0 + 0.035 * (at.y - 0.5) - 0.02 * (at.x / wide - 0.5); // the room itself is a little uneven
   vec3 c = mix(shade, sun, light);
-  c += vec3(0.022, 0.004, -0.018) * light * (1.0 - light) * 2.0;     // edges of sunlight glow warm
+  c += vec3(0.022, 0.004, -0.018) * light * (1.0 - light) * 2.0 * (1.0 - night);     // edges of sunlight glow warm
   c += (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) / 255.0; // hides banding
   color = vec4(c, 1.0);
 }`;
@@ -82,8 +85,8 @@ function drawLeaves() {
   return c;
 }
 
-// Returns { day(v): 0 = morning, 1 = late afternoon; look(x, y): where the mouse is, -1 to 1, y up }, or null without WebGL (the CSS gradient stays).
-export function mountWall(canvas, still) {
+// Returns { day(v): 0 = morning, 1 = late afternoon, 2 = moonlight; look(x, y): where the mouse is, -1 to 1, y up }, or null without WebGL (the CSS gradient stays).
+export function mountWall(canvas, still, onLost) {
   const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'low-power' });
   if (!gl) return null;
   const program = gl.createProgram();
@@ -115,7 +118,7 @@ export function mountWall(canvas, still) {
     gl.viewport(0, 0, canvas.width, canvas.height);
     draw(still ? 0 : performance.now());
   }).observe(canvas);
-  canvas.addEventListener('webglcontextlost', () => { lost = true; canvas.hidden = true; });
+  canvas.addEventListener('webglcontextlost', () => { lost = true; canvas.hidden = true; onLost(); });
 
   const loop = (ms) => {
     if (lost) return;
