@@ -91,6 +91,92 @@ a:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
 .cue::after { content: ""; width: 40px; height: 2px; background: currentColor; animation: cue 1.6s var(--ease-out) infinite; transform-origin: left; }
 @keyframes cue { 0% { transform: scaleX(0); } 70%, 100% { transform: scaleX(1); opacity: 0; } }
 
+/* Event pass on a lanyard, in the space right of the intro */
+.pass {
+  --in: 1; /* 0 = off screen, 1 = in place; landing.js drives it from scroll */
+  position: absolute; top: 0; left: 80%;
+  width: min(22.5vw, max(42svh, 180px), 360px);
+  container-type: inline-size;
+  transform: translate(-50%, calc((var(--in) - 1) * 115%));
+}
+@media (min-width: 1400px) { .pass { left: 75%; } }
+
+/* The clear plastic sleeve: a see-through sheet with a thick molded lip */
+.pass-card {
+  --hole: var(--ground);
+  position: relative;
+  margin-top: 22svh; aspect-ratio: 2 / 3;
+  display: flex;
+  padding: 23cqw 5cqw 5cqw;
+  border-radius: 5.5cqw;
+  background:
+    /* two round holes and the slot, punched through the header */
+    radial-gradient(circle at 15cqw 9.5cqw, var(--hole) 3.4cqw, rgb(18 18 18 / 0.22) 3.55cqw, rgb(255 255 255 / 0.9) 3.9cqw 4.4cqw, transparent 4.6cqw),
+    radial-gradient(circle at 85cqw 9.5cqw, var(--hole) 3.4cqw, rgb(18 18 18 / 0.22) 3.55cqw, rgb(255 255 255 / 0.9) 3.9cqw 4.4cqw, transparent 4.6cqw),
+    /* welded seam under the header */
+    linear-gradient(rgb(18 18 18 / 0.16), rgb(255 255 255 / 0.95) 22%, rgb(18 18 18 / 0.05) 38%, rgb(255 255 255 / 0.9) 55%, rgb(18 18 18 / 0.12) 70%, rgb(255 255 255 / 0.8)) 0 17.5cqw / 100% 3.2cqw no-repeat,
+    linear-gradient(115deg, rgb(255 255 255 / 0.75), rgb(255 255 255 / 0.3) 45%, rgb(255 255 255 / 0.6));
+  box-shadow:
+    inset 0 0 0 0.35cqw rgb(255 255 255 / 0.95),
+    inset 0 0 0 1.5cqw rgb(255 255 255 / 0.4),
+    inset 0 0 0 1.8cqw rgb(18 18 18 / 0.07),
+    0 0 0 0.75px rgb(18 18 18 / 0.2),
+    4cqw 6cqw 9cqw rgb(18 18 18 / 0.1);
+  rotate: -3deg; transform-origin: 50% 9.5cqw; /* hangs from the slot */
+}
+.pass-card::before {
+  content: ""; position: absolute; left: 50%; top: 9.5cqw; translate: -50% -50%;
+  width: 25cqw; height: 5.2cqw; border-radius: 9cqw;
+  background: var(--hole);
+  box-shadow: inset 0 0.4cqw 0.6cqw rgb(18 18 18 / 0.25), 0 0 0 0.9cqw rgb(255 255 255 / 0.75), 0 0 0 1.15cqw rgb(18 18 18 / 0.1);
+}
+/* Light sliding across the plastic, over the paper */
+.pass-card::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(112deg, transparent 8%, rgb(255 255 255 / 0.17) 36%, transparent 36.4% 60%, rgb(255 255 255 / 0.1) 78%, transparent 78.4%);
+}
+
+.pass-paper {
+  flex: 1; min-width: 0;
+  display: flex; flex-direction: column;
+  padding: 6.5cqw 6cqw 6cqw;
+  background: #fdfdfb; border-radius: 1cqw;
+  box-shadow: 0 0 1px rgb(18 18 18 / 0.35), 0 0.5cqw 1cqw rgb(18 18 18 / 0.1), 8cqw 11cqw 8cqw -2cqw rgb(18 18 18 / 0.2);
+}
+.pass-name { font-size: 20cqw; line-height: 0.82; font-weight: 900; font-stretch: 110%; letter-spacing: -0.045em; }
+.pass-facts { margin-top: auto; display: grid; gap: 2.4cqw; font-size: max(10px, 4.4cqw); line-height: 1.15; }
+.pass-facts div { display: grid; grid-template-columns: 4.6em 1fr; }
+.pass-facts dt { color: var(--ink-2); font-weight: 500; }
+.pass-facts dd { font-weight: 700; }
+.pass-keep { white-space: nowrap; }
+.pass-tags { display: flex; flex-wrap: wrap; gap: 1.5cqw; margin-top: 5cqw; padding: 0; list-style: none; }
+.pass-tags li {
+  padding: 0.35em 0.75em; border-radius: 9em;
+  font-size: max(10px, 4.2cqw); line-height: 1.1; font-weight: 700;
+  color: #fff; background: var(--plain);
+}
+.pass-tags li:nth-child(3n + 2) { background: var(--tranquil); }
+.pass-tags li:nth-child(3n) { background: var(--groovy); }
+
+.pass-rig {
+  position: absolute; left: 0; top: calc(22svh + 10.4cqw - 100cqw); /* clasp ends inside the slot */
+  width: 100cqw; height: 100cqw; overflow: visible; pointer-events: none;
+}
+.rig-strap { fill: none; stroke: #1b1b1c; stroke-width: 6; }
+.rig-strap .weave { stroke: rgb(255 255 255 / 0.09); stroke-width: 5.2; stroke-dasharray: 0.35 0.45; }
+.rig-ring { fill: none; stroke-linejoin: round; }
+.rig-ring .edge { stroke: #5d5d61; stroke-width: 2; }
+.rig-ring .shine { stroke: url(#metal); stroke-width: 1.5; }
+.rig-metal { fill: url(#metal); stroke: #5d5d61; stroke-width: 0.3; }
+.rig-shadow { fill: none; stroke: #121212; stroke-width: 6; opacity: 0.16; filter: blur(1.6px); transform: translate(9px, 7px); }
+.rig-shadow-clasp { fill: #121212; stroke: none; }
+
+/* 3D version (badge.js): paints the page color itself, so it sits behind the text. The drawn pass stays as real text for screen readers. */
+.badge-3d { position: absolute; inset: 0; width: 100%; height: 100%; }
+.pass { transition: opacity 0.3s; }
+.has-3d .pass { opacity: 0; pointer-events: none; }
+.stage:not(.has-3d) .badge-3d { display: none; }
+
 /* Worlds: heading plus three rows fill exactly one screen */
 .worlds {
   height: 100vh; height: 100svh;
@@ -295,9 +381,43 @@ a:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
   .welcome { font-size: 15vw; font-stretch: 110%; }
 }
 
+/* Small phones: lift the intro so the pass fits under it */
+@media (max-width: 640px) and (max-height: 740px) and (orientation: portrait) {
+  .intro { top: 22svh; }
+  .pass { bottom: 12px; }
+}
+
 /* Very short screens (phones held sideways): drop the notes so names fit */
 @media (max-height: 520px) {
   .world-note { display: none; }
+  .pass-facts { font-size: 10px; gap: 4px; }
+  .pass-facts div { display: block; position: relative; }
+  .pass-facts dt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .pass-tags li { font-size: 9px; padding-inline: 0.6em; }
+}
+
+/* No room beside the text (or no scrubbing): a wide pass below it, without the strap */
+@media (max-width: 900px) and (orientation: portrait), (prefers-reduced-motion: reduce) {
+  .pass {
+    top: auto; bottom: 20px; left: var(--pad);
+    width: min(100% - 2 * var(--pad), 440px);
+    transform: translateX(calc((1 - var(--in)) * 115%));
+  }
+  .pass-rig, .pass-card::before { display: none; }
+  .pass-card {
+    margin: 0; aspect-ratio: auto; rotate: -1.5deg; padding: 2.8cqw; border-radius: 4cqw;
+    background: linear-gradient(115deg, rgb(255 255 255 / 0.75), rgb(255 255 255 / 0.3) 45%, rgb(255 255 255 / 0.6));
+  }
+  .pass-paper {
+    display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 2.5cqw 5cqw;
+    padding: 3cqw 4cqw;
+  }
+  .pass-name { font-size: 11.5cqw; }
+  .pass-facts { margin: 0; gap: 5px; font-size: max(11px, 3.5cqw); }
+  .pass-facts div { display: block; position: relative; }
+  .pass-facts dt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } /* screen readers only: no room for labels */
+  .pass-tags { grid-column: 1 / -1; margin: 0; }
+  .pass-tags li { font-size: max(11px, 3.2cqw); }
 }
 
 /* Reduced motion: no scrubbing, everything readable at once */
@@ -310,6 +430,7 @@ a:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
   .forte { font-stretch: 130%; white-space: normal; }
   .welcome { font-size: clamp(56px, 14vw, 220px); white-space: normal; }
   .intro { margin-top: 32px; }
+  .pass { position: static; margin-top: 48px; }
   .world, .world-preview, .world::before, .world-name { transition: none; }
   .js .world:not(.is-in) { opacity: 1; transform: none; }
   .world-preview i, .world-preview svg, .cursor-shape, .cursor-shape i { animation: none !important; }

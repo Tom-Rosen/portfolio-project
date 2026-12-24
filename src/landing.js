@@ -5,6 +5,7 @@ const intro = document.querySelector('[data-reveal]');
 const worlds = [...document.querySelectorAll('.world')];
 const forte = document.querySelector('.forte');
 const cue = document.querySelector('.cue');
+const pass = document.querySelector('.pass');
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -31,6 +32,7 @@ function splitWords(el) {
 }
 
 const words = splitWords(intro);
+let badge = null; // the 3D badge, once it has loaded
 
 function render() {
   // Measure everything before changing any styles, so the browser lays out the page once per frame.
@@ -51,6 +53,11 @@ function render() {
 
   cue.style.opacity = 1 - clamp(p / 0.06);
 
+  // The pass drops in once "Welcome." is out of its way.
+  const drop = ease(clamp((p - 0.2) / 0.16));
+  pass.style.setProperty('--in', drop);
+  badge?.place(drop);
+
   // Phase 2 (30% to 92%): the intro lights up word by word.
   intro.style.opacity = clamp((p - 0.16) / 0.1);
   const start = 0.3, end = 0.92, span = (end - start) / words.length;
@@ -66,6 +73,27 @@ function render() {
   forte.style.fontStretch = `${60 + 70 * f}%`;
 }
 
+// 3D badge: download right away, but build it only once the browser is idle, so "Welcome." stays smooth.
+// Upright phones, reduced motion, data saver and devices without WebGL keep the drawn badge.
+const drawnBadge = matchMedia('(max-width: 900px) and (orientation: portrait), (prefers-reduced-motion: reduce)');
+async function loadBadge() {
+  if (drawnBadge.matches || navigator.connection?.saveData) return;
+  drawnBadge.removeEventListener('change', loadBadge);
+  try {
+    const { mountBadge } = await import('./badge.js');
+    await document.fonts.ready;
+    await new Promise((go) => (window.requestIdleCallback ? requestIdleCallback(go, { timeout: 1500 }) : setTimeout(go, 200)));
+    badge = await mountBadge(document.querySelector('.stage'), pass);
+  } catch (e) {
+    console.warn('3D badge unavailable, keeping the drawn one', e);
+    return;
+  }
+  const sync = () => badge.enable(!drawnBadge.matches);
+  drawnBadge.addEventListener('change', sync);
+  sync();
+  if (!reduceMotion.matches) render();
+}
+
 let queued = false;
 const onScroll = () => {
   if (queued) return;
@@ -79,6 +107,8 @@ if (!reduceMotion.matches) {
   document.fonts.ready.then(render);
   render();
 }
+drawnBadge.addEventListener('change', loadBadge);
+loadBadge();
 
 // Rows rise in as they enter the screen.
 const entry = new IntersectionObserver((entries) => {
