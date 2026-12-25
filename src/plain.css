@@ -128,6 +128,15 @@ main { padding-block: 48px 96px; }
 .frame iframe { display: block; border: 0; transform-origin: 0 0; }
 .story { display: grid; gap: 1em; max-width: 60ch; font-size: 18px; }
 
+/* About: takes the place of the projects */
+.about { view-transition-name: about; }
+main:has(.about:not([hidden])) .filters { background: var(--ground); box-shadow: -2px 0 var(--ground); } /* text sliding under see-through filters can't be read */
+.about-row { display: grid; grid-template-columns: minmax(140px, 1fr) minmax(0, 3fr); gap: 20px 32px; margin-top: 48px; padding-top: 20px; border-top: 1px solid rgb(50 64 79 / 0.2); }
+.about-row ul { display: grid; gap: 32px; }
+.about-row :is(p, dd) { max-width: 60ch; }
+.about-row .when { margin-block: 4px 8px; color: var(--ink-2); }
+@media (scripting: none) { .about[hidden] { display: block !important; } }
+
 .also h2 { margin: 96px 0 20px; }
 .also li { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding-block: 6px; border-top: 1px solid rgb(50 64 79 / 0.2); }
 .also span { color: var(--ink-2); text-align: right; }
@@ -142,6 +151,10 @@ main { padding-block: 48px 96px; }
   .back { margin-top: 0; }
   main { padding-top: 0; }
 }
-@media (max-width: 560px) { .work { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 560px) {
+  .work, .about-row { grid-template-columns: minmax(0, 1fr); }
+  .filters { column-gap: clamp(10px, 3.4vw, 16px); } /* all five stay on one line */
+  .filters button { font-size: clamp(16px, 4.8vw, 20px); }
+}
 @media (max-height: 560px) { .side { position: static; min-height: 0; } } /* too short to pin the column */
 @media (prefers-reduced-motion: reduce) { .work h3, .home .side, .home .side::before, .home .side::after { transition: none; } }

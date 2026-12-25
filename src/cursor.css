@@ -7,7 +7,7 @@
   --fg: var(--ink); --bg: var(--ground);
 }
 .has-cursor .cursor { opacity: 1; }
-.has-cursor, .has-cursor * { cursor: none; }
+:root:has(.has-cursor), .has-cursor, .has-cursor * { cursor: none; } /* the root too: the mouse is over it while the filters fade */
 
 .cursor-shape {
   position: relative; flex: none;

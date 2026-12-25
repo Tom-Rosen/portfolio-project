@@ -36,11 +36,12 @@
   <main>
     <h2 class="sr-only">Projects</h2>
     <!-- Each project's data-tags below decides which filters it shows under -->
-    <div class="filters" role="group" aria-label="Filter projects">
+    <div class="filters" role="group" aria-label="Choose what to show">
       <button type="button" data-filter="" aria-pressed="true">All</button>
       <button type="button" data-filter="games" aria-pressed="false">Games</button>
       <button type="button" data-filter="school" aria-pressed="false">School</button>
       <button type="button" data-filter="personal" aria-pressed="false">Personal</button>
+      <button type="button" data-filter="about" aria-pressed="false">About</button>
     </div>
     <p class="sr-only" role="status"></p>
     <ul class="work" role="list">
@@ -53,7 +54,7 @@
       </li>
       <li data-tags="games school">
         <a href="/plain/alpine-dash/">
-          <span class="shot"><img src="/work/alpine-dash.webp" width="1200" height="708" alt="Alpine Dash title over snowy pixel-art mountains" loading="lazy"><video src="/work/alpine-dash.mp4" aria-hidden="true" tabindex="-1" muted loop playsinline preload="none"></video></span>
+          <span class="shot"><img src="/work/alpine-dash.webp" width="1200" height="708" alt="Alpine Dash title over snowy pixel-art mountains" loading="lazy"><video src="/work/alpine-dash.mp4" data-hover aria-hidden="true" tabindex="-1" muted loop playsinline preload="none"></video></span>
           <h3>Alpine Dash</h3>
         </a>
         <p>Ski downhill, grind rails and grab coins until you wipe out.</p>
@@ -81,14 +82,14 @@
       </li>
       <li data-tags="games school">
         <a href="/plain/alf/">
-          <span class="shot"><img src="/work/alf.webp" width="960" height="864" alt="A spaceship parked in a forest clearing, seen from above" loading="lazy"><video src="/work/alf.mp4" aria-hidden="true" tabindex="-1" muted loop playsinline preload="none"></video></span>
+          <span class="shot"><img src="/work/alf.webp" width="960" height="864" alt="A spaceship parked in a forest clearing, seen from above" loading="lazy"><video src="/work/alf.mp4" data-hover aria-hidden="true" tabindex="-1" muted loop playsinline preload="none"></video></span>
           <h3>Alf</h3>
         </a>
         <p>Find the parts, fix the spaceship and get Alf home.</p>
       </li>
       <li data-tags="games school">
         <a href="/plain/crabventure/">
-          <span class="shot"><img src="/work/crabventure.webp" width="1200" height="654" alt="Crabventure title in a bright blue sea with platforms and an anchor" loading="lazy"><video src="/work/crabventure.mp4" aria-hidden="true" tabindex="-1" muted loop playsinline preload="none"></video></span>
+          <span class="shot"><img src="/work/crabventure.webp" width="1200" height="654" alt="Crabventure title in a bright blue sea with platforms and an anchor" loading="lazy"><video src="/work/crabventure.mp4" data-hover aria-hidden="true" tabindex="-1" muted loop playsinline preload="none"></video></span>
           <h3>Crabventure</h3>
         </a>
         <p>Jump and dash a crab through low-gravity water, back to its anchor.</p>
@@ -102,6 +103,56 @@
       </li>
     </ul>
 
+    <section class="about" aria-label="About me" hidden>
+      <div class="story">
+        <p>I’m Tom, a software engineer who also makes games. I work remotely from Chicago for Enterprise Mobility, where I design databases, build APIs and work on the systems that share data across the company.</p>
+        <p>I studied computer science and game design at UW–Madison. Outside work I still make things: small browser games, a site for my fantasy football league, and this portfolio.</p>
+        <p><a href="mailto:tomrosen8@outlook.com">Email me</a> or <a href="/tom-rosen-resume.pdf">see my resume</a>.</p>
+      </div>
+      <div class="about-row">
+        <h2>Experience</h2>
+        <ul role="list">
+          <li>
+            <h3>Software Engineer 2</h3>
+            <p class="when">Enterprise Mobility, July 2024 to now</p>
+            <p>I design SQL and MongoDB databases and build REST APIs that handle large volumes of insurer data. I built the system that takes in clients’ OEM certifications, reworked our Pub/Sub event architecture so teams across the company can use its data, and made a widely used internal dashboard. I work on Google Cloud, with Docker and Kubernetes.</p>
+          </li>
+          <li>
+            <h3>Software Developer Intern</h3>
+            <p class="when">Entegral Holdings, summer 2023</p>
+            <p>I rewrote an API in TypeScript, NestJS and MongoDB, and developed a machine learning application in Python that finds and corrects errors in body shop data.</p>
+          </li>
+          <li>
+            <h3>IT Support Specialist</h3>
+            <p class="when">Exact Sciences, summer 2022</p>
+            <p>I set up and looked after computers, lab equipment and software, and fixed whatever broke.</p>
+          </li>
+          <li>
+            <h3>AI Research Assistant</h3>
+            <p class="when">Kau Lab, Washington University, May to September 2021</p>
+            <p>I optimized a machine learning program that predicts asthma from gut microbiome data, and presented the results to the lab.</p>
+          </li>
+        </ul>
+      </div>
+      <div class="about-row">
+        <h2>Education</h2>
+        <div>
+          <h3>University of Wisconsin–Madison</h3>
+          <p class="when">September 2020 to May 2024</p>
+          <p>Honors B.S. in Computer Science, with a certificate in Game Design. Phi Beta Kappa, 3.8 GPA.</p>
+        </div>
+      </div>
+      <div class="about-row">
+        <h2>Skills</h2>
+        <dl class="facts">
+          <div><dt>Languages</dt><dd>Java, TypeScript, JavaScript, Python, SQL, HTML/CSS</dd></div>
+          <div><dt>Back end and data</dt><dd>REST APIs, MongoDB, database design, event-driven architecture, NestJS, Node.js</dd></div>
+          <div><dt>Front end</dt><dd>React, Next.js, Tailwind CSS</dd></div>
+          <div><dt>Cloud</dt><dd>Google Cloud, Kubernetes, Docker, Pub/Sub</dd></div>
+          <div><dt>Tools</dt><dd>Git, Unity, Blender</dd></div>
+        </dl>
+      </div>
+    </section>
     <section class="also">
       <h2>Also</h2>
       <ul role="list">
