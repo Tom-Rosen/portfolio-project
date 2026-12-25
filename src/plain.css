@@ -1,17 +1,16 @@
 @import "./cursor.css";
 
 @font-face {
-  font-family: "Anybody";
-  src: url("/fonts/anybody-var-latin.woff2") format("woff2");
-  font-weight: 100 900;
-  font-stretch: 50% 150%;
+  font-family: "Schibsted Grotesk";
+  src: url("/fonts/schibsted-grotesk-var-latin.woff2") format("woff2");
+  font-weight: 400 900;
   font-display: swap;
 }
 
 :root {
-  --ground: #ededea;
-  --ink: #121212;
-  --ink-2: #4d4d4a;
+  --ground: #f5f5f5;
+  --ink: #32404f;
+  --ink-2: #5c6875;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --pad: clamp(20px, 4vw, 64px);
   color-scheme: light;
@@ -25,7 +24,7 @@ ul { padding: 0; list-style: none; }
 body {
   display: grid; grid-template-columns: minmax(200px, 1fr) minmax(0, 3fr); gap: var(--pad);
   max-width: 1600px; margin-inline: auto; padding: 0 var(--pad);
-  font: 400 17px/1.45 "Anybody", system-ui, sans-serif;
+  font: 400 16px/1.5 "Schibsted Grotesk", system-ui, sans-serif;
   background: var(--ground); color: var(--ink);
   -webkit-font-smoothing: antialiased;
 }
@@ -35,11 +34,10 @@ a { color: inherit; text-underline-offset: 4px; text-decoration-thickness: 1px; 
 a:hover { text-decoration-thickness: 2px; }
 :is(a, button):focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
 
-/* The thin, narrow weight that "Plain" drains to on the landing page */
-h1, h2, h3 { font-weight: 250; font-stretch: 85%; line-height: 1; letter-spacing: -0.03em; }
-h1 { font-size: clamp(44px, 4.6vw, 76px); }
-h2 { font-size: 40px; }
-h3 { font-size: 28px; }
+h1, h2, h3 { font-weight: 400; line-height: 1.1; letter-spacing: -0.02em; }
+h1 { font-size: clamp(34px, 3vw, 48px); }
+h2 { font-size: 28px; }
+h3 { font-size: 20px; }
 
 .side {
   position: sticky; top: 0; align-self: start;
@@ -59,7 +57,7 @@ main { padding-block: 48px 96px; }
   .home .side {
     position: fixed; left: 0; z-index: 10; width: 400px;
     padding-inline: var(--pad) calc(var(--strip) + 8px);
-    background: var(--ground); border-right: 1px solid rgb(18 18 18 / 0.2);
+    background: var(--ground); border-right: 1px solid rgb(50 64 79 / 0.2);
     transform: translateX(calc(var(--strip) - 100%));
     transition: transform 0.5s var(--ease-out) 0.15s; /* the wait forgives a slip of the mouse */
     view-transition-name: side;
@@ -68,11 +66,11 @@ main { padding-block: 48px 96px; }
     content: "Tom Rosen" / ""; /* the real name is the h1 */
     position: absolute; inset: 0 0 0 auto; width: var(--strip); padding-top: 48px;
     writing-mode: vertical-rl; line-height: var(--strip);
-    font-size: 28px; font-weight: 250; font-stretch: 85%; letter-spacing: -0.03em;
+    font-size: 20px; letter-spacing: -0.02em;
   }
   .home .side::before { /* the arrow at the foot of the strip: this slides out */
     content: ""; position: absolute; bottom: 48px; right: 0; width: var(--strip); height: 20px;
-    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='20' fill='none' stroke='%23121212' stroke-width='2'%3E%3Cpath d='M1 10h23M15.5 1.5 24 10l-8.5 8.5'/%3E%3C/svg%3E") center no-repeat;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='20' fill='none' stroke='%2332404f' stroke-width='2'%3E%3Cpath d='M1 10h23M15.5 1.5 24 10l-8.5 8.5'/%3E%3C/svg%3E") center no-repeat;
   }
   .home .side::before, .home .side::after { transition: opacity 0.2s 0.15s; }
   .home .side:is(:hover, :has(:focus-visible)) { transform: none; transition-delay: 0.05s; }
@@ -89,12 +87,12 @@ main { padding-block: 48px 96px; }
   text-shadow: 2px 0 var(--ground), -2px 0 var(--ground), 0 2px var(--ground), 0 -2px var(--ground), 1.5px 1.5px var(--ground), -1.5px 1.5px var(--ground), 1.5px -1.5px var(--ground), -1.5px -1.5px var(--ground), 0 0 6px var(--ground), 0 0 6px var(--ground);
 }
 .filters button {
-  pointer-events: auto; padding: 8px 0; border: 0; text-shadow: inherit; background: none; color: inherit;
-  font: 250 28px/1 "Anybody", system-ui, sans-serif; font-stretch: 85%; letter-spacing: -0.03em;
+  pointer-events: auto; padding: 12px 0; border: 0; text-shadow: inherit; background: none; color: inherit;
+  font: 400 20px/1 "Schibsted Grotesk", system-ui, sans-serif; letter-spacing: -0.02em;
   text-underline-offset: 6px; text-decoration-thickness: 1px;
 }
 .filters button:hover { text-decoration-line: underline; }
-.filters [aria-pressed="true"] { font-weight: 800; }
+.filters [aria-pressed="true"] { font-weight: 700; }
 @media (scripting: none) { .filters { display: none; } }
 
 /* While filtering (filter.js), the browser fades and resizes the projects; the cursor stays on top and keeps up with the mouse */
@@ -114,7 +112,7 @@ main { padding-block: 48px 96px; }
 .shot video.is-playing { opacity: 1; }
 .work p { max-width: 46ch; color: var(--ink-2); }
 .work h3 { transition: font-weight 0.35s var(--ease-out); }
-.work li > a:is(:hover, :focus-visible) h3 { font-weight: 800; }
+.work li > a:is(:hover, :focus-visible) h3 { font-weight: 700; }
 
 /* Project pages: title and links on the left, pictures and the story on the right */
 .go { display: grid; gap: 10px; }
@@ -128,10 +126,10 @@ main { padding-block: 48px 96px; }
 /* A game running in the page (play.js), in place of the main picture */
 .frame { width: min(100%, 80vh * var(--ratio)); aspect-ratio: var(--ratio); overflow: hidden; background: #000; }
 .frame iframe { display: block; border: 0; transform-origin: 0 0; }
-.story { display: grid; gap: 1em; max-width: 60ch; font-size: 20px; }
+.story { display: grid; gap: 1em; max-width: 60ch; font-size: 18px; }
 
 .also h2 { margin: 96px 0 20px; }
-.also li { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding-block: 6px; border-top: 1px solid rgb(18 18 18 / 0.2); }
+.also li { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding-block: 6px; border-top: 1px solid rgb(50 64 79 / 0.2); }
 .also span { color: var(--ink-2); text-align: right; }
 
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -144,6 +142,6 @@ main { padding-block: 48px 96px; }
   .back { margin-top: 0; }
   main { padding-top: 0; }
 }
-@media (max-width: 560px) { .work { grid-template-columns: minmax(0, 1fr); } .filters button { font-size: 24px; padding-block: 10px; } }
+@media (max-width: 560px) { .work { grid-template-columns: minmax(0, 1fr); } }
 @media (max-height: 560px) { .side { position: static; min-height: 0; } } /* too short to pin the column */
 @media (prefers-reduced-motion: reduce) { .work h3, .home .side, .home .side::before, .home .side::after { transition: none; } }
