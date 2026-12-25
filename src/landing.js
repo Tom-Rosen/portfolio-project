@@ -119,6 +119,7 @@ function render() {
   // The top links show on each of the three screens and step aside in between, when big text slides under them.
   const settled = toGo > innerHeight - 20 || (toGo > -6 && toGo < 20) || last > 0.96;
   bar.classList.toggle('is-away', !settled);
+  bar.classList.toggle('is-there', toGo < 20); // at the choices: nothing left to skip
   bar.classList.toggle('is-past', toGo <= -6);
   floods.settle();
 

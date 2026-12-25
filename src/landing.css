@@ -64,9 +64,9 @@ a:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
 /* It follows along only when landing.js can fade it out before other text passes under it */
 @media (prefers-reduced-motion: no-preference) { .js .bar { position: fixed; } }
 .is-night .bar { color: #f1f3f8; }
-/* Past the choices only the name is left: there's nothing to skip to, and the last screen has its own links */
+/* At the choices there's nothing to skip to. Past them only the name is left: the last screen has its own links */
 .bar :is(.bar-skip, nav) { transition: visibility 0.25s; }
-.bar.is-past :is(.bar-skip, nav) { visibility: hidden; }
+.bar.is-there .bar-skip, .bar.is-past nav { visibility: hidden; }
 .bar.is-away:not(:has(:focus-visible)) { opacity: 0; pointer-events: none; }
 .bar a { text-decoration: none; }
 .bar-skip { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1.5px; }

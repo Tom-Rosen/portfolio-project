@@ -25,15 +25,16 @@ export function mountFloods(section, rows, onOpen) {
   })).observe(section);
 
   const lit = new Set();
-  let open = null, timer = 0, soon = 0, still = 0, order = 0, moved = false;
+  let open = null, timer = 0, under = 0, soon = 0, still = 0, order = 0, moved = false;
   const settled = () => Math.abs(section.getBoundingClientRect().top) < innerHeight * 0.35; // the open color reaches 40% past the section (landing.css)
 
   function show(row) {
     clearTimeout(timer); timer = 0;
     if (row === open) return;
+    clearTimeout(under);
     const old = open && layers[name(open)], next = row && layers[name(row)];
     for (const layer of Object.values(layers)) layer.classList.remove('is-under');
-    if (old && next) { old.classList.add('is-under'); setTimeout(() => old.classList.remove('is-under'), COVER); }
+    if (old && next) { old.classList.add('is-under'); under = setTimeout(() => old.classList.remove('is-under'), COVER); }
     old?.classList.remove('is-open');
     if (next) { next.style.zIndex = ++order; next.classList.add('is-open'); }
     open = row;
