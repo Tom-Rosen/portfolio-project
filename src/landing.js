@@ -119,6 +119,7 @@ function render() {
   // The top links show on each of the three screens and step aside in between, when big text slides under them.
   const settled = toGo > innerHeight - 20 || (toGo > -6 && toGo < 20) || last > 0.96;
   bar.classList.toggle('is-away', !settled);
+  bar.classList.toggle('is-past', toGo <= -6);
   floods.settle();
 
   // Phase 1 (0 to 30% of the story): "Welcome." slims down and rises to the top.
@@ -237,7 +238,7 @@ if (matchMedia('(hover: none)').matches) {
 // Email links: with a mouse, a click copies the address (and only that); on touch the mail app opens as usual.
 const status = document.querySelector('[role="status"]');
 const finePointer = matchMedia('(pointer: fine)');
-if (finePointer.matches) document.querySelector('.bar-email').textContent = 'Copy email'; // say what the click does
+if (finePointer.matches) document.querySelector('.bar-email').textContent = 'Email'; // say what the click does
 for (const link of document.querySelectorAll('a[href^="mailto:"]')) {
   link.addEventListener('click', async (e) => {
     if (!finePointer.matches) return;

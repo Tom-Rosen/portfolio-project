@@ -69,10 +69,14 @@ main { padding-block: 48px 96px; }
     position: absolute; inset: 0 0 0 auto; width: var(--strip); padding-top: 48px;
     writing-mode: vertical-rl; line-height: var(--strip);
     font-size: 28px; font-weight: 250; font-stretch: 85%; letter-spacing: -0.03em;
-    transition: opacity 0.2s 0.15s;
   }
+  .home .side::before { /* the arrow at the foot of the strip: this slides out */
+    content: ""; position: absolute; bottom: 48px; right: 0; width: var(--strip); height: 20px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='20' fill='none' stroke='%23121212' stroke-width='2'%3E%3Cpath d='M1 10h23M15.5 1.5 24 10l-8.5 8.5'/%3E%3C/svg%3E") center no-repeat;
+  }
+  .home .side::before, .home .side::after { transition: opacity 0.2s 0.15s; }
   .home .side:is(:hover, :has(:focus-visible)) { transform: none; transition-delay: 0.05s; }
-  .home .side:is(:hover, :has(:focus-visible))::after { opacity: 0; transition-delay: 0s; }
+  .home .side:is(:hover, :has(:focus-visible))::before, .home .side:is(:hover, :has(:focus-visible))::after { opacity: 0; transition-delay: 0s; }
 }
 
 /* Filters: they stick to the top while the work scrolls under them. The chosen one goes heavy, like a hovered project name */
@@ -142,4 +146,4 @@ main { padding-block: 48px 96px; }
 }
 @media (max-width: 560px) { .work { grid-template-columns: minmax(0, 1fr); } .filters button { font-size: 24px; padding-block: 10px; } }
 @media (max-height: 560px) { .side { position: static; min-height: 0; } } /* too short to pin the column */
-@media (prefers-reduced-motion: reduce) { .work h3, .home .side, .home .side::after { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .work h3, .home .side, .home .side::before, .home .side::after { transition: none; } }
