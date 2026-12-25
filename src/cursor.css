@@ -1,0 +1,24 @@
+/* Custom cursor on mouse devices (turned on by cursor.js). Needs --ink, --ground and --ease-out from the page. */
+.cursor {
+  position: fixed; left: 0; top: 0; z-index: 20;
+  display: flex; align-items: center; gap: 12px;
+  pointer-events: none;
+  opacity: 0; transition: opacity 0.2s var(--ease-out);
+  --fg: var(--ink); --bg: var(--ground);
+}
+.has-cursor .cursor { opacity: 1; }
+.has-cursor, .has-cursor * { cursor: none; }
+
+.cursor-shape {
+  position: relative; flex: none;
+  --s: 14px;
+  width: var(--s); height: var(--s); margin-left: calc(var(--s) / -2); /* centered on the pointer */
+  background: var(--fg);
+  box-shadow: 0 0 0 2px var(--bg); /* outline keeps it visible over same-colored text */
+  border-radius: 2px;
+  rotate: 45deg;
+  transition: width 0.35s var(--ease-out), height 0.35s var(--ease-out), margin 0.35s var(--ease-out),
+              border-radius 0.35s var(--ease-out), rotate 0.5s var(--ease-out), background 0.2s;
+}
+.cursor-shape i { position: absolute; inset: -8px; border-radius: 50%; border: 2px solid var(--fg); opacity: 0; }
+.cursor.on-link .cursor-shape { --s: 22px; } /* any other link: the diamond grows */

@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <title>Madison Dynasty · Tom Rosen</title>
+  <meta name="description" content="A companion site for my fantasy football league.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://tom-rosen-portfolio.vercel.app/plain/madison-dynasty/">
+  <meta property="og:title" content="Madison Dynasty · Tom Rosen">
+  <meta property="og:description" content="A companion site for my fantasy football league.">
+  <meta property="og:image" content="https://tom-rosen-portfolio.vercel.app/work/madison-dynasty.webp">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="preload" href="/fonts/anybody-var-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/src/plain.css">
+  <script type="module" src="/src/plain.js"></script>
+</head>
+<body>
+  <header class="side">
+    <h1>Madison Dynasty</h1>
+    <p>A companion site for my fantasy football league.</p>
+    <nav aria-label="Madison Dynasty links">
+      <ul class="go" role="list">
+        <li><a href="https://tom-rosen.github.io/madison-dynasty/">Visit the site</a></li>
+        <li><a href="https://github.com/Tom-Rosen/madison-dynasty">See the code</a></li>
+      </ul>
+    </nav>
+    <dl class="facts">
+      <div><dt>Made with</dt><dd>Next.js, React, TypeScript</dd></div>
+      <div><dt>Data</dt><dd>Live from the Sleeper API</dd></div>
+    </dl>
+    <a class="back" href="/plain/">All projects</a>
+  </header>
+
+  <main class="project">
+    <img src="/work/madison-dynasty.webp" width="1440" height="720" alt="Pixel-art map of Madison with the capitol, team cards and a Pick your team menu" fetchpriority="high">
+    <div class="story">
+      <p>Ten of us play in a fantasy football league where you keep your players from year to year, so trades and future draft picks matter a lot. Sleeper, the app we play on, makes those hard to look up. This site puts every roster, every trade and every future pick in one place.</p>
+      <p>It has opinions, too. Both sides of each trade get a grade, past drafts are checked for steals and busts, and every championship becomes a numbered Badger Bowl with its own seal.</p>
+      <p>It’s read-only and runs without a server of its own. The browser asks Sleeper for the latest data, and finished seasons are saved as a file so they load quickly.</p>
+    </div>
+    <video src="/work/madison-dynasty.mp4" poster="/work/madison-dynasty-play.webp" width="1200" height="600" aria-label="The map of Madison lights up, team cards are dealt, and the playoff bracket scrolls by" muted loop playsinline controls preload="none"></video>
+  </main>
+</body>
+</html>

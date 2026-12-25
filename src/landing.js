@@ -1,6 +1,7 @@
 import { mountWall } from './wall.js';
 import { mountWake } from './wake.js';
 import { mountGrooves } from './grooves.js';
+import { cursor, mountCursor } from './cursor.js';
 
 document.documentElement.classList.add('js'); // lets CSS hide the rows until they animate in
 const story = document.querySelector('.story');
@@ -12,6 +13,7 @@ const section = document.querySelector('.worlds');
 const reach = document.querySelector('.reach');
 const reachEmail = reach.querySelector('.email');
 const cue = document.querySelector('.cue');
+const bar = document.querySelector('.bar');
 const pass = document.querySelector('.pass');
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
 reduceMotion.addEventListener('change', () => location.reload()); // everything below is set up for one or the other
@@ -107,6 +109,9 @@ function render() {
   const sunset = clamp((last - 0.12) / 0.58);
   wall?.day(clamp(-rect.top / rect.height) + sunset); // 0 morning, 1 late afternoon at the choices, 2 moonlight
   root.classList.toggle('is-night', sunset > 0.5);
+  // The top links show on each of the three screens and step aside in between, when big text slides under them.
+  const settled = toGo > innerHeight - 20 || (toGo > -6 && toGo < 20) || last > 0.96;
+  bar.classList.toggle('is-away', !settled);
 
   // Phase 1 (0 to 30% of the story): "Welcome." slims down and rises to the top.
   const t = ease(clamp(p / 0.3));
@@ -268,48 +273,21 @@ const quips = {
   ],
 };
 
-const cursor = document.querySelector('.cursor');
 const cursorLabel = cursor.querySelector('.cursor-label');
 
 if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
-  const pos = { x: 0, y: 0 }, target = { x: 0, y: 0 };
-  let frame = 0, lastQuip = '';
-  const glide = reduceMotion.matches ? 1 : 0.22;
-
-  const tick = () => {
-    pos.x += (target.x - pos.x) * glide;
-    pos.y += (target.y - pos.y) * glide;
-    cursor.style.transform = `translate3d(${pos.x}px, ${pos.y}px, 0) translateY(-50%)`;
-    effects[cursor.dataset.world]?.move(pos.x, pos.y); // the drawn cursor makes the waves, not the faster mouse behind it
-    frame = Math.abs(target.x - pos.x) + Math.abs(target.y - pos.y) > 0.1 ? requestAnimationFrame(tick) : 0;
-  };
-
+  let lastQuip = '';
   let preview = null; // the hovered row's preview art, so the label can keep clear of it
-  const move = (e) => {
-    target.x = e.clientX; target.y = e.clientY;
-    // Flip the label to the left near the right edge (so it stays on screen) or when it would cover the preview art.
-    const reach = e.clientX + cursorLabel.offsetWidth + 60;
-    const p = preview?.getBoundingClientRect();
-    // Always pass a real true/false: toggle(name, undefined) switches the class on every move.
-    const labelShown = cursor.classList.contains('has-label');
-    cursor.classList.toggle('flip', labelShown && (reach > innerWidth || (!!p && reach > p.left && e.clientX < p.right)));
-    if (!frame) frame = requestAnimationFrame(tick);
-  };
-
-  // Show on the first mouse movement (the page may load with the mouse already over it), hide when it leaves the window.
-  addEventListener('pointermove', (e) => {
-    if (e.pointerType !== 'mouse') return;
-    if (!document.body.classList.contains('has-cursor')) {
-      pos.x = target.x = e.clientX; pos.y = target.y = e.clientY;
-      document.body.classList.add('has-cursor');
-    }
-    move(e);
-  });
-  document.documentElement.addEventListener('pointerleave', () => document.body.classList.remove('has-cursor'));
-
-  // Links outside the choices make the diamond grow.
-  addEventListener('pointerover', (e) => {
-    cursor.classList.toggle('on-link', !!e.target.closest('a:not(.world)'));
+  mountCursor({
+    onMove(e) {
+      // Flip the label to the left near the right edge (so it stays on screen) or when it would cover the preview art.
+      const reach = e.clientX + cursorLabel.offsetWidth + 60;
+      const p = preview?.getBoundingClientRect();
+      // Always pass a real true/false: toggle(name, undefined) switches the class on every move.
+      const labelShown = cursor.classList.contains('has-label');
+      cursor.classList.toggle('flip', labelShown && (reach > innerWidth || (!!p && reach > p.left && e.clientX < p.right)));
+    },
+    onGlide: (x, y) => effects[cursor.dataset.world]?.move(x, y), // the drawn cursor makes the waves, not the faster mouse behind it
   });
 
   for (const row of worlds) {

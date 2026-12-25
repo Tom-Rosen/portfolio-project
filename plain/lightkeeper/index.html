@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <title>Lightkeeper · Tom Rosen</title>
+  <meta name="description" content="An interactive story about two men, one lighthouse and a long storm.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://tom-rosen-portfolio.vercel.app/plain/lightkeeper/">
+  <meta property="og:title" content="Lightkeeper · Tom Rosen">
+  <meta property="og:description" content="An interactive story about two men, one lighthouse and a long storm.">
+  <meta property="og:image" content="https://tom-rosen-portfolio.vercel.app/work/lightkeeper.webp">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="preload" href="/fonts/anybody-var-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/src/plain.css">
+  <script type="module" src="/src/plain.js"></script>
+</head>
+<body>
+  <header class="side">
+    <h1>Lightkeeper</h1>
+    <p>An interactive story about two men, one lighthouse and a long storm.</p>
+    <nav aria-label="Lightkeeper links">
+      <ul class="go" role="list">
+        <li><a class="play" href="/games/lightkeeper/index.html" data-size="960 640">Play it here</a></li>
+        <li><a href="https://tomrosen.itch.io/lightkeeper">Open on itch.io</a></li>
+      </ul>
+    </nav>
+    <dl class="facts">
+      <div><dt>Made with</dt><dd>Twine</dd></div>
+      <div><dt>Status</dt><dd>In development</dd></div>
+    </dl>
+    <a class="back" href="/plain/">All projects</a>
+  </header>
+
+  <main class="project">
+    <img src="/work/lightkeeper.webp" width="1200" height="708" alt="A red and white lighthouse on a rocky shore at night" fetchpriority="high">
+    <div class="story">
+      <p>It’s 1801, and Thomas Howell and Thomas Grif are keeping the Smalls Lighthouse, far off the coast of Wales. They don’t get along. Then a storm hits, and Grif is badly hurt.</p>
+      <p>You play as Howell and read the story through his logbook. Each choice decides what happens to Grif, to the light and to you, across dozens of branching entries. It gets dark, in both senses.</p>
+    </div>
+    <video src="/work/lightkeeper.mp4" poster="/work/lightkeeper-play.webp" width="960" height="640" aria-label="Logbook entries appear line by line over the lighthouse" muted loop playsinline controls preload="none"></video>
+  </main>
+</body>
+</html>

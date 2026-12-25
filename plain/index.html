@@ -4,9 +4,111 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <title>Tom Rosen · plain</title>
+  <title>Tom Rosen · Plain</title>
+  <meta name="description" content="Games and software by Tom Rosen, a software engineer in Chicago. Just the links.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://tom-rosen-portfolio.vercel.app/plain/">
+  <meta property="og:title" content="Tom Rosen · Plain">
+  <meta property="og:description" content="Games and software. Just the links.">
+  <meta property="og:image" content="https://tom-rosen-portfolio.vercel.app/share.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="preload" href="/fonts/anybody-var-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/src/plain.css">
+  <script type="module" src="/src/plain.js"></script>
+  <script type="module" src="/src/filter.js"></script>
 </head>
-<body>
-  <p>plain, coming soon. <a href="/">Back</a></p>
+<body class="home">
+  <header class="side">
+    <h1>Tom Rosen</h1>
+    <p>I’m a software engineer at Enterprise Mobility in Chicago. I studied computer science and game design at UW–Madison, and I still make games.</p>
+    <nav aria-label="Contact and profiles">
+      <ul role="list">
+        <li><a href="mailto:tomrosen8@outlook.com">Email</a></li>
+        <li><a href="https://github.com/Tom-Rosen">GitHub</a></li>
+        <li><a href="https://tomrosen.itch.io">itch.io</a></li>
+        <li><a href="https://www.linkedin.com/in/tom-rosen-0b9b38241/">LinkedIn</a></li>
+      </ul>
+    </nav>
+    <a class="back" href="/#worlds">Pick another flavor</a>
+  </header>
+
+  <main>
+    <h2 class="sr-only">Projects</h2>
+    <!-- Each project's data-tags below decides which filters it shows under -->
+    <div class="filters" role="group" aria-label="Filter projects">
+      <button type="button" data-filter="" aria-pressed="true">All</button>
+      <button type="button" data-filter="games" aria-pressed="false">Games</button>
+      <button type="button" data-filter="school" aria-pressed="false">School</button>
+      <button type="button" data-filter="personal" aria-pressed="false">Personal</button>
+    </div>
+    <p class="sr-only" role="status"></p>
+    <ul class="work" role="list">
+      <li data-tags="personal">
+        <a href="/plain/madison-dynasty/">
+          <span class="shot"><img src="/work/madison-dynasty.webp" width="1440" height="720" alt="Pixel-art map of Madison with the capitol, team cards and a Pick your team menu" fetchpriority="high"><video src="/work/madison-dynasty.mp4" aria-hidden="true" tabindex="-1" muted loop playsinline preload="none"></video></span>
+          <h3>Madison Dynasty</h3>
+        </a>
+        <p>A companion site for my fantasy football league, with every roster, trade and future draft pick.</p>
+      </li>
+      <li data-tags="games school">
+        <a href="/plain/alpine-dash/">
+          <span class="shot"><img src="/work/alpine-dash.webp" width="1200" height="708" alt="Alpine Dash title over snowy pixel-art mountains" loading="lazy"><video src="/work/alpine-dash.mp4" aria-hidden="true" tabindex="-1" muted loop playsinline preload="none"></video></span>
+          <h3>Alpine Dash</h3>
+        </a>
+        <p>Ski downhill, grind rails and grab coins until you wipe out.</p>
+      </li>
+      <li data-tags="games school">
+        <a href="/plain/lightkeeper/">
+          <span class="shot"><img src="/work/lightkeeper.webp" width="1200" height="708" alt="A red and white lighthouse on a rocky shore at night" loading="lazy"><video src="/work/lightkeeper.mp4" aria-hidden="true" tabindex="-1" muted loop playsinline preload="none"></video></span>
+          <h3>Lightkeeper</h3>
+        </a>
+        <p>An interactive story about keeping a lighthouse in the 1800s. Still in development.</p>
+      </li>
+      <li data-tags="games school">
+        <a href="/plain/dark-decay/">
+          <span class="shot"><img src="/work/dark-decay.webp" width="1400" height="788" alt="A flashlight beam on a dark concrete room" loading="lazy"><video src="/work/dark-decay.mp4" aria-hidden="true" tabindex="-1" muted loop playsinline preload="none"></video></span>
+          <h3>Dark Decay</h3>
+        </a>
+        <p>A short horror game about sealing radiation leaks by flashlight. I was the producer on a team of five.</p>
+      </li>
+      <li data-tags="games personal">
+        <a href="/plain/bee-there-with-flowers/">
+          <span class="shot"><img src="/work/bee-there.webp" width="960" height="864" alt="Title screen spelled out in dark letters across a green meadow" loading="lazy"><video src="/work/bee-there.mp4" aria-hidden="true" tabindex="-1" muted loop playsinline preload="none"></video></span>
+          <h3>Bee There with Flowers!</h3>
+        </a>
+        <p>A small adventure in Game Boy greens.</p>
+      </li>
+      <li data-tags="games school">
+        <a href="/plain/alf/">
+          <span class="shot"><img src="/work/alf.webp" width="960" height="864" alt="A spaceship parked in a forest clearing, seen from above" loading="lazy"><video src="/work/alf.mp4" aria-hidden="true" tabindex="-1" muted loop playsinline preload="none"></video></span>
+          <h3>Alf</h3>
+        </a>
+        <p>Find the parts, fix the spaceship and get Alf home.</p>
+      </li>
+      <li data-tags="games school">
+        <a href="/plain/crabventure/">
+          <span class="shot"><img src="/work/crabventure.webp" width="1200" height="654" alt="Crabventure title in a bright blue sea with platforms and an anchor" loading="lazy"><video src="/work/crabventure.mp4" aria-hidden="true" tabindex="-1" muted loop playsinline preload="none"></video></span>
+          <h3>Crabventure</h3>
+        </a>
+        <p>Jump and dash a crab through low-gravity water, back to its anchor.</p>
+      </li>
+      <li data-tags="games school">
+        <a href="/plain/chef-it-up/">
+          <span class="shot"><img src="/work/chef-it-up.webp" width="656" height="448" alt="A tiled kitchen from above with cooks, ingredients and plates" loading="lazy"><video src="/work/chef-it-up.mp4" aria-hidden="true" tabindex="-1" muted loop playsinline preload="none"></video></span>
+          <h3>Chef It Up!</h3>
+        </a>
+        <p>A kitchen puzzle. Combine ingredients and plate meals to keep the restaurant alive.</p>
+      </li>
+    </ul>
+
+    <section class="also">
+      <h2>Also</h2>
+      <ul role="list">
+        <li data-tags="school"><a href="https://github.com/Tom-Rosen/DijkstraAlgo">Flight planner</a> <span>College, Java</span></li>
+        <li data-tags="school"><a href="https://github.com/Tom-Rosen/RedBlackTree">Red-black tree</a> <span>College, Java</span></li>
+        <li data-tags="school"><a href="https://github.com/Tom-Rosen/MemoryAllocator">Memory allocator</a> <span>College, C</span></li>
+      </ul>
+    </section>
+  </main>
 </body>
 </html>

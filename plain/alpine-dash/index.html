@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <title>Alpine Dash · Tom Rosen</title>
+  <meta name="description" content="A downhill run that only ends when you wipe out.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://tom-rosen-portfolio.vercel.app/plain/alpine-dash/">
+  <meta property="og:title" content="Alpine Dash · Tom Rosen">
+  <meta property="og:description" content="A downhill run that only ends when you wipe out.">
+  <meta property="og:image" content="https://tom-rosen-portfolio.vercel.app/work/alpine-dash.webp">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="preload" href="/fonts/anybody-var-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/src/plain.css">
+  <script type="module" src="/src/plain.js"></script>
+</head>
+<body>
+  <header class="side">
+    <h1>Alpine Dash</h1>
+    <p>A downhill run that only ends when you wipe out.</p>
+    <nav aria-label="Alpine Dash links">
+      <ul class="go" role="list">
+        <li><a class="play" href="/games/alpine-dash/index.html" data-size="600 400">Play it here</a></li>
+        <li><a href="https://tomrosen.itch.io/alpine-dash">Open on itch.io</a></li>
+      </ul>
+    </nav>
+    <dl class="facts">
+      <div><dt>Made with</dt><dd>JavaScript, p5.js, p5play</dd></div>
+      <div><dt>Controls</dt><dd>Space to jump, S to duck, R to restart. Needs a keyboard</dd></div>
+    </dl>
+    <a class="back" href="/plain/">All projects</a>
+  </header>
+
+  <main class="project">
+    <img src="/work/alpine-dash.webp" width="1200" height="708" alt="Alpine Dash title over snowy pixel-art mountains" fetchpriority="high">
+    <div class="story">
+      <p>You’re on a board, the mountain keeps coming, and it keeps getting faster. Jump the logs, duck the spikes and land on rails to grind them.</p>
+      <p>Your score is distance multiplied by coins, so the safe line is rarely the best one. Blue rewind tokens slow things down when the run gets out of hand.</p>
+    </div>
+    <video src="/work/alpine-dash.mp4" poster="/work/alpine-dash-play.webp" width="900" height="600" aria-label="A run down the mountain, jumping logs and collecting coins" muted loop playsinline controls preload="none"></video>
+  </main>
+</body>
+</html>

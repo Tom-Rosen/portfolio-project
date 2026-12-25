@@ -1,0 +1,145 @@
+@import "./cursor.css";
+
+@font-face {
+  font-family: "Anybody";
+  src: url("/fonts/anybody-var-latin.woff2") format("woff2");
+  font-weight: 100 900;
+  font-stretch: 50% 150%;
+  font-display: swap;
+}
+
+:root {
+  --ground: #ededea;
+  --ink: #121212;
+  --ink-2: #4d4d4a;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --pad: clamp(20px, 4vw, 64px);
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; margin: 0; }
+html:has(.filters) { scroll-padding-top: 92px; } /* keeps tabbed-to links clear of the sticky filters */
+ul { padding: 0; list-style: none; }
+[hidden] { display: none !important; }
+
+body {
+  display: grid; grid-template-columns: minmax(200px, 1fr) minmax(0, 3fr); gap: var(--pad);
+  max-width: 1600px; margin-inline: auto; padding: 0 var(--pad);
+  font: 400 17px/1.45 "Anybody", system-ui, sans-serif;
+  background: var(--ground); color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection { background: var(--ink); color: var(--ground); }
+a { color: inherit; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+a:hover { text-decoration-thickness: 2px; }
+:is(a, button):focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
+
+/* The thin, narrow weight that "Plain" drains to on the landing page */
+h1, h2, h3 { font-weight: 250; font-stretch: 85%; line-height: 1; letter-spacing: -0.03em; }
+h1 { font-size: clamp(44px, 4.6vw, 76px); }
+h2 { font-size: 40px; }
+h3 { font-size: 28px; }
+
+.side {
+  position: sticky; top: 0; align-self: start;
+  min-height: 100vh; min-height: 100svh; padding-block: 48px;
+  display: flex; flex-direction: column; align-items: start; gap: 28px;
+}
+.side p { max-width: 34ch; }
+.side li a, .back, .also a { display: inline-block; padding-block: 6px; }
+.back { margin-top: auto; }
+
+main { padding-block: 48px 96px; }
+
+/* On the project list the column tucks off the left edge, leaving a strip with the name; hovering or tabbing into it slides it out.
+   Touch, narrow and very short screens keep it in the page. */
+@media (min-width: 861px) and (min-height: 561px) and (hover: hover) and (pointer: fine) {
+  .home { --strip: 64px; display: block; padding-left: calc(var(--strip) + var(--pad)); }
+  .home .side {
+    position: fixed; left: 0; z-index: 10; width: 400px;
+    padding-inline: var(--pad) calc(var(--strip) + 8px);
+    background: var(--ground); border-right: 1px solid rgb(18 18 18 / 0.2);
+    transform: translateX(calc(var(--strip) - 100%));
+    transition: transform 0.5s var(--ease-out) 0.15s; /* the wait forgives a slip of the mouse */
+    view-transition-name: side;
+  }
+  .home .side::after {
+    content: "Tom Rosen" / ""; /* the real name is the h1 */
+    position: absolute; inset: 0 0 0 auto; width: var(--strip); padding-top: 48px;
+    writing-mode: vertical-rl; line-height: var(--strip);
+    font-size: 28px; font-weight: 250; font-stretch: 85%; letter-spacing: -0.03em;
+    transition: opacity 0.2s 0.15s;
+  }
+  .home .side:is(:hover, :has(:focus-visible)) { transform: none; transition-delay: 0.05s; }
+  .home .side:is(:hover, :has(:focus-visible))::after { opacity: 0; transition-delay: 0s; }
+}
+
+/* Filters: they stick to the top while the work scrolls under them. The chosen one goes heavy, like a hovered project name */
+.filters {
+  position: sticky; top: 0; z-index: 5; view-transition-name: filters;
+  display: flex; flex-wrap: wrap; gap: 0 clamp(16px, 2vw, 28px);
+  margin-block: -16px 16px; padding-block: 16px;
+  pointer-events: none; /* the see-through gaps leave the pictures underneath clickable */
+  /* a page-colored edge, like the cursor's, keeps the words readable over any picture */
+  text-shadow: 2px 0 var(--ground), -2px 0 var(--ground), 0 2px var(--ground), 0 -2px var(--ground), 1.5px 1.5px var(--ground), -1.5px 1.5px var(--ground), 1.5px -1.5px var(--ground), -1.5px -1.5px var(--ground), 0 0 6px var(--ground), 0 0 6px var(--ground);
+}
+.filters button {
+  pointer-events: auto; padding: 8px 0; border: 0; text-shadow: inherit; background: none; color: inherit;
+  font: 250 28px/1 "Anybody", system-ui, sans-serif; font-stretch: 85%; letter-spacing: -0.03em;
+  text-underline-offset: 6px; text-decoration-thickness: 1px;
+}
+.filters button:hover { text-decoration-line: underline; }
+.filters [aria-pressed="true"] { font-weight: 800; }
+@media (scripting: none) { .filters { display: none; } }
+
+/* While filtering (filter.js), the browser fades and resizes the projects; the cursor stays on top and keeps up with the mouse */
+::view-transition { pointer-events: none; }
+::view-transition-group(*) { animation-duration: 0.6s; animation-timing-function: var(--ease-out); }
+.cursor { view-transition-name: cursor; }
+::view-transition-group(cursor), ::view-transition-group(side) { animation: none; }
+
+/* Pictures keep their own shape and stand on a shared line, captions below */
+.work { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 56px 32px; }
+.work li { display: grid; grid-template-rows: subgrid; grid-row: span 2; row-gap: 8px; }
+.work .wide { grid-column: 1 / -1; }
+.work li > a { align-self: end; text-decoration: none; }
+.work img { display: block; width: 100%; height: auto; }
+.shot { display: block; position: relative; margin-bottom: 16px; }
+.shot video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 0.3s; }
+.shot video.is-playing { opacity: 1; }
+.work p { max-width: 46ch; color: var(--ink-2); }
+.work h3 { transition: font-weight 0.35s var(--ease-out); }
+.work li > a:is(:hover, :focus-visible) h3 { font-weight: 800; }
+
+/* Project pages: title and links on the left, pictures and the story on the right */
+.go { display: grid; gap: 10px; }
+.side .go a { padding: 12px 18px; border: 1px solid var(--ink); text-decoration: none; }
+.side .go li:first-child a, .side .go a:hover { background: var(--ink); color: var(--ground); }
+.side .go li:first-child a:hover { background: var(--ink-2); }
+.facts { display: grid; gap: 14px; }
+.facts dt { color: var(--ink-2); }
+.project { display: grid; gap: 48px; justify-items: start; }
+.project > :is(img, video) { display: block; max-width: 100%; height: auto; max-height: 80vh; width: auto; }
+/* A game running in the page (play.js), in place of the main picture */
+.frame { width: min(100%, 80vh * var(--ratio)); aspect-ratio: var(--ratio); overflow: hidden; background: #000; }
+.frame iframe { display: block; border: 0; transform-origin: 0 0; }
+.story { display: grid; gap: 1em; max-width: 60ch; font-size: 20px; }
+
+.also h2 { margin: 96px 0 20px; }
+.also li { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding-block: 6px; border-top: 1px solid rgb(18 18 18 / 0.2); }
+.also span { color: var(--ink-2); text-align: right; }
+
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+@media (max-width: 860px) {
+  body { display: block; }
+  .side { position: static; min-height: 0; padding-block: 32px 40px; gap: 20px; }
+  .side ul { display: flex; flex-wrap: wrap; gap: 0 20px; }
+  .side li a, .back, .also a { padding-block: 10px; }
+  .back { margin-top: 0; }
+  main { padding-top: 0; }
+}
+@media (max-width: 560px) { .work { grid-template-columns: minmax(0, 1fr); } .filters button { font-size: 24px; padding-block: 10px; } }
+@media (max-height: 560px) { .side { position: static; min-height: 0; } } /* too short to pin the column */
+@media (prefers-reduced-motion: reduce) { .work h3, .home .side, .home .side::after { transition: none; } }
