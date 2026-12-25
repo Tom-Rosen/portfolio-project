@@ -1,6 +1,7 @@
 import { mountWall } from './wall.js';
 import { mountWake } from './wake.js';
 import { mountGrooves } from './grooves.js';
+import { mountFloods, mountReel } from './floods.js';
 import { cursor, mountCursor } from './cursor.js';
 
 document.documentElement.classList.add('js'); // lets CSS hide the rows until they animate in
@@ -21,8 +22,14 @@ reduceMotion.addEventListener('change', () => location.reload()); // everything 
 const root = document.documentElement;
 const wall = mountWall(document.querySelector('.wall canvas'), reduceMotion.matches, () => root.classList.remove('has-night'));
 root.classList.toggle('has-night', !!wall);
-const tranquilRow = document.querySelector('.world--tranquil'), groovyRow = document.querySelector('.world--groovy');
-const effects = reduceMotion.matches ? {} : { tranquil: mountWake(tranquilRow), groovy: mountGrooves(groovyRow) }; // moving art under the rows
+const [plainRow, tranquilRow, groovyRow] = worlds;
+const opens = matchMedia('(hover: hover)').matches; // the art fills the screen, behind the other rows' words too
+let reel = null; // clips of the work, for Plain; loaded when the choices come up
+const floods = mountFloods(section, worlds, (world) => reel?.play(world === 'plain'));
+const effects = reduceMotion.matches ? {} : { // moving art under the rows
+  tranquil: mountWake(tranquilRow, floods.layers.tranquil),
+  groovy: mountGrooves(groovyRow, floods.layers.groovy, [...(opens ? section : groovyRow).querySelectorAll('.world-name, .world-note, .forte')]),
+};
 
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const ease = (t) => 1 - Math.pow(1 - t, 3);
@@ -103,7 +110,7 @@ function render() {
   const forteTop = forte.getBoundingClientRect().top;
   const toGo = section.getBoundingClientRect().top; // how far the choices still have to travel
   const last = clamp(1 - reach.getBoundingClientRect().top / innerHeight); // 0 to 1 as the last screen rises
-  const enters = worlds.map((w) => innerHeight - w.offsetTop + section.offsetTop); // where toGo stands when each row enters the screen
+  const enters = worlds.map((w) => innerHeight - w.offsetTop); // where toGo stands when each row enters the screen
   const p = clamp(-rect.top / (rect.height - innerHeight));
   const stageH = innerHeight;
   const sunset = clamp((last - 0.12) / 0.58);
@@ -112,6 +119,7 @@ function render() {
   // The top links show on each of the three screens and step aside in between, when big text slides under them.
   const settled = toGo > innerHeight - 20 || (toGo > -6 && toGo < 20) || last > 0.96;
   bar.classList.toggle('is-away', !settled);
+  floods.settle();
 
   // Phase 1 (0 to 30% of the story): "Welcome." slims down and rises to the top.
   const t = ease(clamp(p / 0.3));
@@ -214,6 +222,7 @@ loadBadge();
 // Rows rise in as they enter the screen.
 const entry = new IntersectionObserver((entries) => {
   for (const e of entries) if (e.isIntersecting) { e.target.classList.add('is-in'); entry.unobserve(e.target); }
+  if (opens && !reduceMotion.matches && !navigator.connection?.saveData && plainRow.classList.contains('is-in')) reel ??= mountReel(floods.layers.plain);
 }, { threshold: 0.2 });
 worlds.forEach((w) => entry.observe(w));
 
@@ -340,5 +349,6 @@ function watchRow(row, change) {
   new IntersectionObserver(([e]) => { seen = e.isIntersecting; sync(); }).observe(row); // a focused row can be scrolled away
   new MutationObserver(sync).observe(row, { attributes: true, attributeFilter: ['class'] });
 }
-watchRow(tranquilRow, (on, alone) => { setWater(on); effects.tranquil?.drift(alone); }); // no mouse to make waves: the water stirs itself
-watchRow(groovyRow, (on, alone) => effects.groovy?.play(on, alone));
+watchRow(plainRow, (on) => floods.light(plainRow, on));
+watchRow(tranquilRow, (on, alone) => { floods.light(tranquilRow, on); setWater(on); effects.tranquil?.drift(alone); }); // no mouse to make waves: the water stirs itself
+watchRow(groovyRow, (on, alone) => { floods.light(groovyRow, on); effects.groovy?.play(on, alone); });

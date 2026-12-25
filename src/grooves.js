@@ -1,4 +1,4 @@
-// Seventies bands on the Groovy row: they flow slowly, and swell like a lava lamp around whatever moves through them.
+// Seventies bands behind the Groovy row: they flow slowly, and swell like a lava lamp around whatever moves through them.
 import { rowCanvas, build } from './gl.js';
 
 const fragment = `#version 300 es
@@ -31,7 +31,7 @@ void main() {
 }`;
 
 // Returns { play(on, alone): start or stop, alone = no mouse, so the blob wanders by itself; move(x, y): the blob is at this point of the window; lift(): it left }, or null without WebGL.
-export function mountGrooves(row) {
+export function mountGrooves(row, layer, words) { // words = everything the bright ribbons must stay clear of
   const { canvas, gl } = rowCanvas();
   if (!gl) return null;
   const view = build(gl, fragment, ['size', 'blob', 'speed', 'ratio', 'time', 'swell', 'text']);
@@ -43,8 +43,9 @@ export function mountGrooves(row) {
 
   function measure() {
     const range = document.createRange(), left = canvas.getBoundingClientRect().left;
-    text = Math.max(...['.world-name', '.world-note'].map((s) => { range.selectNodeContents(row.querySelector(s)); return range.getBoundingClientRect().right - left; }));
+    text = Math.max(...words.map((el) => { range.selectNodeContents(el); return range.getBoundingClientRect().right - left; }));
   }
+  const rowMiddle = () => { const r = row.getBoundingClientRect(); return r.top + r.height / 2 - canvas.getBoundingClientRect().top; };
   function draw() {
     gl.uniform2f(view.size, canvas.width / ratio, canvas.height / ratio); gl.uniform1f(view.ratio, ratio);
     gl.uniform2f(view.blob, blob.x, blob.y); gl.uniform2f(view.speed, blob.vx, blob.vy); gl.uniform1f(view.swell, blob.swell);
@@ -54,7 +55,7 @@ export function mountGrooves(row) {
   function loop(ms) {
     if (lost) return;
     const dt = Math.min(ms - last, 34) / 1000; last = ms; time += dt;
-    if (wander) aim(canvas.clientWidth * (0.6 + 0.3 * Math.sin(time * 0.7)), canvas.clientHeight * (0.5 + 0.22 * Math.sin(time * 1.1)));
+    if (wander) aim(canvas.clientWidth * (0.6 + 0.3 * Math.sin(time * 0.7)), rowMiddle() + row.offsetHeight * 0.3 * Math.sin(time * 1.1));
     // A loose spring: the blob overshoots and wobbles into place
     blob.vx += ((blob.toX - blob.x) * 130 - blob.vx * 11) * dt; blob.vy += ((blob.toY - blob.y) * 130 - blob.vy * 11) * dt;
     blob.x += blob.vx * dt; blob.y += blob.vy * dt;
@@ -68,7 +69,7 @@ export function mountGrooves(row) {
     blob.toSwell = 1;
   }
 
-  row.prepend(canvas);
+  layer.prepend(canvas);
   new ResizeObserver(() => {
     ratio = Math.min(devicePixelRatio, 2);
     canvas.width = Math.max(1, Math.round(canvas.clientWidth * ratio)); canvas.height = Math.max(1, Math.round(canvas.clientHeight * ratio));
@@ -83,7 +84,7 @@ export function mountGrooves(row) {
       wander = on && alone;
       if (on === playing) return;
       playing = on;
-      if (!on) { stopAt = performance.now() + 700; blob.toSwell = 0; return; } // keep flowing while the color wipes away
+      if (!on) { stopAt = performance.now() + 1100; blob.toSwell = 0; return; } // keep flowing while the color wipes away
       measure();
       if (!frame) { last = performance.now(); frame = requestAnimationFrame(loop); }
     },

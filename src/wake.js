@@ -1,4 +1,4 @@
-// Water on the Tranquil row: whatever moves across it leaves a wake.
+// Water behind the Tranquil row: whatever moves across it leaves a wake.
 // A small grid of water heights is simulated on the GPU, then drawn as light and shade over the row's own color.
 import { rowCanvas, build } from './gl.js';
 
@@ -44,7 +44,7 @@ void main() {
 }`;
 
 // Returns { move(x, y): something is at this point of the window; lift(): it left the water; drift(on): stir the water by itself }, or null without WebGL.
-export function mountWake(row) {
+export function mountWake(row, layer) {
   const { canvas, gl } = rowCanvas();
   if (!gl || !(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'))) return null;
 
@@ -96,7 +96,8 @@ export function mountWake(row) {
     const steps = Math.floor(owed / STEP); owed -= steps * STEP;
     if (drifting) {
       driftTime += steps * STEP / 1000; until = ms + REST;
-      to = { x: cols * (0.5 + 0.42 * Math.sin(driftTime * 0.9)), y: rows * (0.5 + 0.2 * Math.sin(driftTime * 2.3)) };
+      const box = row.getBoundingClientRect(), below = (box.bottom - canvas.getBoundingClientRect().top) / CELL, tall = box.height / CELL; // stay behind the row's own words
+      to = { x: cols * (0.5 + 0.42 * Math.sin(driftTime * 0.9)), y: rows - below + tall * (0.5 + 0.28 * Math.sin(driftTime * 2.3)) };
       at ??= to;
     }
     gl.useProgram(sim.program); gl.viewport(0, 0, cols, rows);
@@ -118,7 +119,7 @@ export function mountWake(row) {
     if (!frame) { last = performance.now(); owed = 0; frame = requestAnimationFrame(loop); }
   }
 
-  row.prepend(canvas);
+  layer.prepend(canvas);
   new ResizeObserver(resize).observe(canvas);
   canvas.addEventListener('webglcontextlost', () => { lost = true; canvas.hidden = true; });
 

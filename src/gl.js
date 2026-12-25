@@ -13,7 +13,7 @@ export function context(canvas, options) {
   return gl;
 }
 
-// A canvas to lay under a row's text
+// A canvas for the art behind a row
 export function rowCanvas() {
   const canvas = document.createElement('canvas');
   canvas.setAttribute('aria-hidden', 'true');

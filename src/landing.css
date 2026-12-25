@@ -224,8 +224,7 @@ a:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
 }
 
 /* Divider lines: they bow with scroll speed (--bow, set by landing.js) and spring back straight */
-@property --wipe { syntax: "<number>"; inherits: false; initial-value: 1; }
-.worlds { --bow: 0px; }
+.worlds { --bow: 0px; position: relative; isolation: isolate; }
 .forte, .world { position: relative; }
 .more { justify-self: start; display: flex; align-items: center; gap: 12px; padding: 16px var(--pad); font: 500 14px/1.3 var(--mono); text-decoration: none; }
 .forte::after, .world::after {
@@ -259,23 +258,54 @@ a:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
   height: 100%;
   display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; align-content: center; gap: 8px 32px;
   padding: clamp(8px, 2svh, 32px) var(--pad);
+  transition: opacity 0.45s var(--ease-out);
   transform: rotateX(calc(var(--tip, 0) * -62deg)); transform-origin: 50% 0; /* hinged at its top line, the rest folds away */
 }
 /* Rows start hidden only when the script is running, so a failed script never hides the choices */
 .js .world:not(.is-in) { opacity: 0; transform: translateY(40px); }
-.world--plain { --c: var(--plain); }
+.world--plain, .flood--plain { --c: var(--plain); }
+.flood--tranquil { --c: var(--tranquil); }
+.flood--groovy { --c: var(--groovy); }
 .world--tranquil { --c: var(--tranquil); transition-delay: 0.08s, 0.08s, 0s; } /* stagger the fade-in only, not the hover color */
 .world--groovy { --c: var(--groovy); transition-delay: 0.16s, 0.16s, 0s; }
 
-/* Color flood wipes up from the bottom edge */
-.world::before { content: ""; background: var(--c); }
-.world > canvas { width: 100%; height: calc(100% + 80px); } /* row effects (wake.js, grooves.js), lying on the flood and cut to the same shape */
-.world::before, .world > canvas {
-  position: absolute; inset: -40px 0; z-index: -1; pointer-events: none;
-  clip-path: polygon(0% calc(40px + (100% - 80px) * var(--wipe) + var(--bow) * 0), 12.5% calc(40px + (100% - 80px) * var(--wipe) + var(--bow) * 0.4375), 25% calc(40px + (100% - 80px) * var(--wipe) + var(--bow) * 0.75), 37.5% calc(40px + (100% - 80px) * var(--wipe) + var(--bow) * 0.9375), 50% calc(40px + (100% - 80px) * var(--wipe) + var(--bow) * 1), 62.5% calc(40px + (100% - 80px) * var(--wipe) + var(--bow) * 0.9375), 75% calc(40px + (100% - 80px) * var(--wipe) + var(--bow) * 0.75), 87.5% calc(40px + (100% - 80px) * var(--wipe) + var(--bow) * 0.4375), 100% calc(40px + (100% - 80px) * var(--wipe) + var(--bow) * 0),
-    100% calc(100% - 40px + var(--bow) * 0), 87.5% calc(100% - 40px + var(--bow) * 0.4375), 75% calc(100% - 40px + var(--bow) * 0.75), 62.5% calc(100% - 40px + var(--bow) * 0.9375), 50% calc(100% - 40px + var(--bow) * 1), 37.5% calc(100% - 40px + var(--bow) * 0.9375), 25% calc(100% - 40px + var(--bow) * 0.75), 12.5% calc(100% - 40px + var(--bow) * 0.4375), 0% calc(100% - 40px + var(--bow) * 0));
-  transition: --wipe 0.55s var(--ease-out);
+/* Each flavor's color and art (floods.js): wipes up behind its row, then opens to the whole screen.
+   --from and --to are its top and bottom edge. The layer reaches a screen past the section both ways; the art inside sticks to the window,
+   so an open flavor fills the screen even when the section isn't lined up with it. */
+@property --from { syntax: "<length-percentage>"; inherits: false; initial-value: 0px; }
+@property --to { syntax: "<length-percentage>"; inherits: false; initial-value: 0px; }
+.floods { position: absolute; inset: -100vh 0; inset: -100svh 0; z-index: -1; pointer-events: none; }
+.flood {
+  position: absolute; inset: 0;
+  --from: calc(var(--row-end, 0px) + 100svh); --to: calc(var(--row-end, 0px) + 100svh);
+  background: var(--c);
+  clip-path: polygon(0% calc(var(--from) + var(--bow) * 0), 12.5% calc(var(--from) + var(--bow) * 0.4375), 25% calc(var(--from) + var(--bow) * 0.75), 37.5% calc(var(--from) + var(--bow) * 0.9375), 50% calc(var(--from) + var(--bow) * 1), 62.5% calc(var(--from) + var(--bow) * 0.9375), 75% calc(var(--from) + var(--bow) * 0.75), 87.5% calc(var(--from) + var(--bow) * 0.4375), 100% calc(var(--from) + var(--bow) * 0),
+    100% calc(var(--to) + var(--bow) * 0), 87.5% calc(var(--to) + var(--bow) * 0.4375), 75% calc(var(--to) + var(--bow) * 0.75), 62.5% calc(var(--to) + var(--bow) * 0.9375), 50% calc(var(--to) + var(--bow) * 1), 37.5% calc(var(--to) + var(--bow) * 0.9375), 25% calc(var(--to) + var(--bow) * 0.75), 12.5% calc(var(--to) + var(--bow) * 0.4375), 0% calc(var(--to) + var(--bow) * 0));
+  transition: --from 0.55s var(--ease-out), --to 0.55s var(--ease-out);
 }
+.flood.is-lit { --from: calc(var(--row-top, 0px) + 100svh); }
+.flood:is(.is-open, .is-under) { --from: 60svh; --to: calc(100% - 60svh); }
+.flood.is-open { transition-duration: 0.75s; }
+.flood > * { position: sticky; top: 0; height: 100vh; height: 100lvh; }
+.flood > canvas { display: block; width: 100%; }
+
+/* Plain, full screen: the work itself fills the side the words leave free */
+.reel { margin-left: 63%; display: grid; grid: repeat(3, minmax(0, 1fr)) / 1fr 1fr; }
+.reel video { width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 0.3s; }
+.is-open .reel video { opacity: 1; transition: opacity 0.6s calc(0.15s + var(--i) * 0.07s); }
+.reel video:nth-child(1) { --i: 0; } .reel video:nth-child(2) { --i: 1; } .reel video:nth-child(3) { --i: 2; }
+.reel video:nth-child(4) { --i: 3; } .reel video:nth-child(5) { --i: 4; } .reel video:nth-child(6) { --i: 5; }
+
+@media (max-width: 640px) { .reel { margin-left: 80%; grid-template-columns: 1fr; } .reel video:nth-child(n + 4) { display: none; } }
+:is(.forte, .world)::after { right: 0; transition: background 0.45s var(--ease-out), right 0.75s var(--ease-out); }
+.worlds:has(.flood--plain.is-open) :is(.forte, .world)::after { right: 37%; } /* the lines stop where the clips start */
+@media (max-width: 640px) { .worlds:has(.flood--plain.is-open) :is(.forte, .world)::after { right: 20%; } }
+
+/* While a flavor fills the screen, the rest of the words turn white and step back */
+.worlds.is-open, .has-night .worlds.is-open, .has-night:has(.worlds.is-open) .reach { --ink: #fff; --ink-2: #fff; color: #fff; }
+.worlds.is-open .world:not(:hover, :focus-visible) .world-face { opacity: 0.6; }
+.worlds.is-open .world--plain .world-preview { opacity: 0; } /* the clips are the preview */
+:root:has(.worlds.is-open) .bar:not(:has(:focus-visible)) { opacity: 0; }
 
 .world-name {
   font-size: min(13vw, 14svh); /* sized by height too, so all three rows fit */
@@ -300,7 +330,7 @@ a:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
 }
 
 .world:is(:hover, :focus-visible, .is-active) { color: #fff; }
-.world:is(:hover, :focus-visible, .is-active)::before, .world:is(:hover, :focus-visible, .is-active) > canvas { --wipe: 0; }
+html:not(.js) .world:is(:hover, :focus-visible) { background: var(--c); }
 .world:is(:hover, :focus-visible, .is-active) .world-name { font-stretch: 135%; }
 .world:is(:hover, :focus-visible, .is-active) .world-note { color: #fff; }
 .world:is(:hover, :focus-visible, .is-active) .world-preview { opacity: 1; transform: none; }
@@ -494,7 +524,7 @@ a:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
   .welcome { font-size: clamp(46px, 11.4vw, 220px); white-space: normal; }
   .intro { margin-top: 32px; }
   .pass { position: static; margin-top: 48px; }
-  .world, .world-preview, .world::before, .world-name { transition: none; }
+  .world, .world-preview, .flood, .world-name { transition: none; }
   .js .world:not(.is-in) { opacity: 1; transform: none; }
   .more::after, .world-preview i, .world-preview svg, .cursor-shape, .cursor-shape i { animation: none !important; }
 }
